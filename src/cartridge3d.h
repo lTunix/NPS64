@@ -1,251 +1,159 @@
-/* Low-overhead 3D N64 cartridge + floor reflection rasterizer for 720p UI.
- * SPDX-License-Identifier: GPL-2.0-or-later */
+/* Antialiased cartridge renderer. SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef NPS64_CARTRIDGE3D_H
 #define NPS64_CARTRIDGE3D_H
-
 #include "platform.h"
+#include "cartridge_profile.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
-
-typedef struct {
-    float sx, sy, inv_z;
-    float u, v;
-} Nps64ProjVtx;
-
-static inline uint32_t nps64_c3d_shade(uint32_t rgb, float lit) {
-    if (lit < 0.0f) lit = 0.0f;
-    if (lit > 1.35f) lit = 1.35f;
-    unsigned r = (unsigned)fminf(255.0f, ((rgb >> 16) & 255u) * lit);
-    unsigned g = (unsigned)fminf(255.0f, ((rgb >> 8) & 255u) * lit);
-    unsigned b = (unsigned)fminf(255.0f, (rgb & 255u) * lit);
-    return 0xff000000u | (r << 16) | (g << 8) | b;
-}
-
-static inline uint32_t nps64_c3d_blend(uint32_t dst, uint32_t src, unsigned a) {
-    if (a >= 255u) return 0xff000000u | (src & 0x00ffffffu);
-    if (!a) return dst;
-    unsigned ia = 255u - a;
-    unsigned r = (((src >> 16) & 255u) * a + ((dst >> 16) & 255u) * ia) / 255u;
-    unsigned g = (((src >> 8) & 255u) * a + ((dst >> 8) & 255u) * ia) / 255u;
-    unsigned b = ((src & 255u) * a + (dst & 255u) * ia) / 255u;
-    return 0xff000000u | (r << 16) | (g << 8) | b;
-}
-
-static inline Nps64ProjVtx nps64_c3d_proj(
-    float x, float y, float z, float u, float v,
-    float yaw, float pitch, float cx, float cy, float scale, float floor_y, bool mirror)
-{
-    float cyaw = cosf(yaw), syaw = sinf(yaw);
-    float cpitch = cosf(pitch), spitch = sinf(pitch);
-    /* Rotate around Y (yaw) then X (pitch) */
-    float x1 = x * cyaw + z * syaw;
-    float z1 = -x * syaw + z * cyaw;
-    float y2 = y * cpitch - z1 * spitch;
-    float z2 = y * spitch + z1 * cpitch;
-    float cam_z = 3.8f + z2;
-    if (cam_z < 0.8f) cam_z = 0.8f;
-    float inv_z = 1.0f / cam_z;
-    float px = cx + x1 * scale * inv_z * 3.8f;
-    float py = cy - y2 * scale * inv_z * 3.8f;
-    if (mirror) py = 2.0f * floor_y - py;
-    Nps64ProjVtx out = { px, py, inv_z, u, v };
+typedef struct { float sx,sy,inv_z,u,v; } Nps64ProjVtx;
+static inline uint32_t nps64_c3d_shade(uint32_t c,float l){
+    if(l==1.0f)return c;
+    l=fmaxf(0,fminf(l,1.35f));uint32_t out=c&0xff000000u;
+    for(unsigned s=0;s<24;s+=8)out|=(unsigned)fminf(255,((c>>s)&255)*l)<<s;
     return out;
 }
-
-static inline float nps64_c3d_edge(float ax, float ay, float bx, float by, float cx, float cy) {
-    return (cx - ax) * (by - ay) - (cy - ay) * (bx - ax);
+static inline uint32_t nps64_c3d_blend(uint32_t dst,uint32_t src,unsigned a){
+    if(a>=255)return 0xff000000u|(src&0xffffffu);
+    uint32_t out=0xff000000u;for(unsigned s=0;s<24;s+=8)out|=((((src>>s)&255)*a+((dst>>s)&255)*(255-a)+127)/255)<<s;return out;
+}
+typedef struct {float ca,sa,cp,sp,cx,cy,scale,floor_y;bool mirror;} Nps64CartTransform;
+static inline Nps64ProjVtx nps64_c3d_proj(const Nps64CartTransform *t,float x,float y,float z,float u,float v){
+    float xx=x*t->ca+z*t->sa,zz=-x*t->sa+z*t->ca,yy=y*t->cp-zz*t->sp;
+    float iz=1/fmaxf(.8f,3.8f+y*t->sp+zz*t->cp);
+    float py=t->cy-yy*t->scale*iz*3.8f;if(t->mirror)py=2*t->floor_y-py;
+    return (Nps64ProjVtx){t->cx+xx*t->scale*iz*3.8f,py,iz,u,v};
 }
 
-/* Draw a textured or solid quad (v0,v1,v2,v3 in winding order) with optional floor fade. */
-static void nps64_c3d_quad(
-    uint32_t *fb, const Nps64ProjVtx v[4],
-    uint32_t solid_color, float lit,
-    const uint32_t *tex, int tw, int th,
-    bool mirror, float floor_y, float max_fade_px, float base_alpha)
-{
-    float min_x = v[0].sx, max_x = v[0].sx, min_y = v[0].sy, max_y = v[0].sy;
-    for (int i = 1; i < 4; i++) {
-        if (v[i].sx < min_x) min_x = v[i].sx;
-        if (v[i].sx > max_x) max_x = v[i].sx;
-        if (v[i].sy < min_y) min_y = v[i].sy;
-        if (v[i].sy > max_y) max_y = v[i].sy;
+static inline float nps64_c3d_edge(float ax,float ay,float bx,float by,float x,float y){return (x-ax)*(by-ay)-(y-ay)*(bx-ax);}
+static inline uint32_t nps64_c3d_sample(const uint32_t *tex,int w,int h,float u,float v){
+    float x=fmaxf(0,fminf(1,u))*(w-1),y=fmaxf(0,fminf(1,v))*(h-1);
+    int ix=(int)x,iy=(int)y,nx=ix+1<w?ix+1:ix,ny=iy+1<h?iy+1:iy;
+    unsigned fx=(unsigned)((x-ix)*256),fy=(unsigned)((y-iy)*256);uint32_t c=0;
+    uint32_t a=tex[iy*w+ix],b=tex[iy*w+nx],d=tex[ny*w+ix],e=tex[ny*w+nx];
+    for(unsigned s=0;s<32;s+=8){unsigned top=((a>>s)&255)*(256-fx)+((b>>s)&255)*fx,bot=((d>>s)&255)*(256-fx)+((e>>s)&255)*fx;c|=((top*(256-fy)+bot*fy+32768)>>16)<<s;}return c;
+}
+/* Four coverage samples only along the outer quad edges. The internal
+ * triangulation diagonal is never blended twice, avoiding dark seams. */
+static void nps64_c3d_quad(uint32_t *fb,const Nps64ProjVtx v[4],uint32_t color,float lit,const uint32_t *tex,int tw,int th,bool mirror,float floor_y,float fade_px,float opacity){
+    float minx=v[0].sx,maxx=minx,miny=v[0].sy,maxy=miny;
+    for(int i=1;i<4;i++){minx=fminf(minx,v[i].sx);maxx=fmaxf(maxx,v[i].sx);miny=fminf(miny,v[i].sy);maxy=fmaxf(maxy,v[i].sy);}
+    int x0=(int)fmaxf(0,floorf(minx)),x1=(int)fminf(SCREEN_W-1,ceilf(maxx));
+    int y0=(int)fmaxf(mirror?floor_y:0,floorf(miny)),y1=(int)fminf(mirror?fminf(SCREEN_H-1,ceilf(floor_y+fade_px)-1):SCREEN_H-1,ceilf(maxy));
+    float area=nps64_c3d_edge(v[0].sx,v[0].sy,v[1].sx,v[1].sy,v[2].sx,v[2].sy);
+    if(fabsf(area)<.01f)return;
+    float sign=area>0?1:-1,ea[4],eb[4],ec[4],radius[4];
+    for(int i=0;i<4;i++){const Nps64ProjVtx *a=&v[i],*b=&v[(i+1)&3];ea[i]=(b->sy-a->sy)*sign;eb[i]=(a->sx-b->sx)*sign;ec[i]=-a->sx*ea[i]-a->sy*eb[i];radius[i]=.25f*(fabsf(ea[i])+fabsf(eb[i]));}
+    bool textured=tex&&tw>0&&th>0;float planes[3][3]={{0}};
+    if(textured){
+        /* Label UVs lie on one planar surface. Build its projective planes
+         * once, rather than divide barycentric coordinates for every pixel. */
+        float inv=1/area,wa=(v[2].sy-v[1].sy)*inv,wb=(v[1].sx-v[2].sx)*inv;
+        float wc=-v[1].sx*wa-v[1].sy*wb;
+        float va=(v[0].sy-v[2].sy)*inv,vb=(v[2].sx-v[0].sx)*inv;
+        float vc=-v[2].sx*va-v[2].sy*vb;
+        for(int k=0;k<3;k++){
+            float a=v[0].inv_z*(k==0?v[0].u:k==1?v[0].v:1);
+            float b=v[1].inv_z*(k==0?v[1].u:k==1?v[1].v:1);
+            float c=v[2].inv_z*(k==0?v[2].u:k==1?v[2].v:1);
+            planes[k][0]=wa*(a-c)+va*(b-c);planes[k][1]=wb*(a-c)+vb*(b-c);planes[k][2]=c+wc*(a-c)+vc*(b-c);
+        }
     }
-    int x0 = (int)floorf(min_x); if (x0 < 0) x0 = 0;
-    int x1 = (int)ceilf(max_x);  if (x1 >= SCREEN_W) x1 = SCREEN_W - 1;
-    int y0 = (int)floorf(min_y); if (y0 < 0) y0 = 0;
-    int y1 = (int)ceilf(max_y);  if (y1 >= SCREEN_H) y1 = SCREEN_H - 1;
-    if (mirror && y0 < (int)floor_y) y0 = (int)floor_y;
-    if (x0 > x1 || y0 > y1) return;
-
-    uint32_t shaded = nps64_c3d_shade(solid_color, lit);
-    const int tris[2][3] = { {0, 1, 2}, {0, 2, 3} };
-
-    for (int t = 0; t < 2; t++) {
-        const Nps64ProjVtx *a = &v[tris[t][0]];
-        const Nps64ProjVtx *b = &v[tris[t][1]];
-        const Nps64ProjVtx *c = &v[tris[t][2]];
-        float area = nps64_c3d_edge(a->sx, a->sy, b->sx, b->sy, c->sx, c->sy);
-        if (fabsf(area) < 0.5f) continue;
-        float inv_area = 1.0f / area;
-
-        for (int py = y0; py <= y1; py++) {
-            float fade = base_alpha;
-            if (mirror) {
-                float d = (float)py - floor_y;
-                if (d < 0.0f || d >= max_fade_px) continue;
-                float k = 1.0f - d / max_fade_px;
-                fade *= k * k;
+    uint32_t solid=nps64_c3d_shade(color,lit);
+    for(int y=y0;y<=y1;y++){
+        float fade=opacity;if(mirror){float d=y-floor_y;if(d<0||d>=fade_px)continue;float k=1-d/fade_px;fade*=k*k;}
+        float edges[4],attrs[3];for(int i=0;i<4;i++)edges[i]=ea[i]*(x0+.5f)+eb[i]*(y+.5f)+ec[i];
+        for(int k=0;k<3;k++)attrs[k]=planes[k][0]*(x0+.5f)+planes[k][1]*(y+.5f)+planes[k][2];
+        for(int x=x0;x<=x1;x++){
+            bool full=true,out=false;float current[4],values[3];
+            for(int i=0;i<4;i++){current[i]=edges[i];edges[i]+=ea[i];if(current[i]<-radius[i])out=true;if(current[i]<radius[i])full=false;}
+            for(int k=0;k<3;k++){values[k]=attrs[k];attrs[k]+=planes[k][0];}
+            if(out)continue;unsigned samples=4;float ox=0,oy=0;
+            if(!full){samples=0;
+                for(int k=0;k<4;k++){float dx=k&1?.25f:-.25f,dy=k&2?.25f:-.25f;bool in=true;
+                    for(int i=0;i<4;i++)if(current[i]+ea[i]*dx+eb[i]*dy<0){in=false;break;}
+                    if(in){samples++;ox+=dx;oy+=dy;}}
+                if(!samples)continue;ox/=samples;oy/=samples;
             }
-            unsigned alpha = (unsigned)(fade * 255.0f);
-            if (!alpha) continue;
-
-            float fy = (float)py + 0.5f;
-            uint32_t *row = fb + py * SCREEN_W;
-            for (int px = x0; px <= x1; px++) {
-                float fx = (float)px + 0.5f;
-                float w0 = nps64_c3d_edge(b->sx, b->sy, c->sx, c->sy, fx, fy) * inv_area;
-                float w1 = nps64_c3d_edge(c->sx, c->sy, a->sx, a->sy, fx, fy) * inv_area;
-                float w2 = nps64_c3d_edge(a->sx, a->sy, b->sx, b->sy, fx, fy) * inv_area;
-                if (w0 < -0.001f || w1 < -0.001f || w2 < -0.001f) continue;
-
-                uint32_t col = shaded;
-                if (tex && tw > 0 && th > 0) {
-                    float iz = w0 * a->inv_z + w1 * b->inv_z + w2 * c->inv_z;
-                    if (iz > 1e-6f) {
-                        float u = (w0 * a->u * a->inv_z + w1 * b->u * b->inv_z + w2 * c->u * c->inv_z) / iz;
-                        float vv = (w0 * a->v * a->inv_z + w1 * b->v * b->inv_z + w2 * c->v * c->inv_z) / iz;
-                        int tx = (int)(u * (float)(tw - 1));
-                        int ty = (int)(vv * (float)(th - 1));
-                        if (tx < 0) tx = 0; else if (tx >= tw) tx = tw - 1;
-                        if (ty < 0) ty = 0; else if (ty >= th) ty = th - 1;
-                        uint32_t texel = tex[ty * tw + tx];
-                        col = nps64_c3d_shade(texel, lit);
-                    }
-                }
-                row[px] = alpha >= 254u ? col : nps64_c3d_blend(row[px], col, alpha);
+            uint32_t c=solid;
+            if(textured){
+                for(int k=0;k<3;k++)values[k]+=planes[k][0]*ox+planes[k][1]*oy;
+                if(values[2]<=0)continue;float reciprocal=1/values[2];
+                c=nps64_c3d_shade(nps64_c3d_sample(tex,tw,th,values[0]*reciprocal,values[1]*reciprocal),lit);
             }
+            unsigned alpha=(unsigned)fminf(255,fade*(float)samples*.25f*(c>>24));
+            if(alpha)fb[y*SCREEN_W+x]=nps64_c3d_blend(fb[y*SCREEN_W+x],c,alpha);
         }
     }
 }
 
-/* Choose authentic N64 shell color based on title (Zelda gold, DK yellow, classic gray). */
-static inline uint32_t nps64_c3d_shell_color(const char *name) {
-    if (!name) return 0xff6b727e;
-    if (strstr(name, "Zelda") || strstr(name, "Majora") || strstr(name, "Ocarina")) return 0xffc49a2c;
-    if (strstr(name, "Donkey Kong")) return 0xffc9a828;
-    if (strstr(name, "Spider-Man")) return 0xffa63434;
-    if (strstr(name, "Rayman") || strstr(name, "Tonic")) return 0xff3b7a4c;
+/* Convex shell silhouette: sub-row integration gives smooth curved outlines
+ * without rendering the source model's 64k printing triangles. */
+static void nps64_c3d_polygon(uint32_t *fb,const Nps64ProjVtx *v,int n,uint32_t color,bool mirror,float floor_y,float opacity){
+    float lo=v[0].sy,hi=lo;for(int i=1;i<n;i++){lo=fminf(lo,v[i].sy);hi=fmaxf(hi,v[i].sy);}
+    int y0=(int)fmaxf(mirror?floor_y:0,floorf(lo)),y1=(int)fminf(mirror?fminf(SCREEN_H-1,ceilf(floor_y+92)-1):SCREEN_H-1,ceilf(hi));
+    for(int y=y0;y<=y1;y++){
+        float left[2]={1e9f,1e9f},right[2]={-1e9f,-1e9f};
+        for(int k=0;k<2;k++){float sy=y+.25f+.5f*k;
+            for(int i=0;i<n;i++){const Nps64ProjVtx *a=&v[i],*b=&v[(i+1)%n];if((a->sy<=sy&&b->sy>sy)||(b->sy<=sy&&a->sy>sy)){float x=a->sx+(sy-a->sy)*(b->sx-a->sx)/(b->sy-a->sy);left[k]=fminf(left[k],x);right[k]=fmaxf(right[k],x);}}}
+        int x0=(int)fmaxf(0,floorf(fminf(left[0],left[1]))),x1=(int)fminf(SCREEN_W-1,ceilf(fmaxf(right[0],right[1])));
+        if(x0>x1)continue;
+        float fade=opacity;if(mirror){float k=1-(y-floor_y)/92;if(k<=0)continue;fade*=k*k;}
+        /* Fill the fully covered interior as a span; sample only its edges. */
+        int full_left=(int)fmaxf(x0,fminf(x1+1,ceilf(fmaxf(left[0],left[1]))));
+        int full_right=(int)fmaxf(full_left-1,fminf(x1,floorf(fminf(right[0],right[1]))-1));
+        unsigned interior_alpha=(unsigned)fminf(255,fade*255);
+        uint32_t *row=fb+y*SCREEN_W;
+        if(interior_alpha==255){for(int x=full_left;x<=full_right;x++)row[x]=color;}
+        else if(interior_alpha){for(int x=full_left;x<=full_right;x++)row[x]=nps64_c3d_blend(row[x],color,interior_alpha);}
+        int starts[2]={x0,full_right+1},ends[2]={full_left-1,x1};
+        for(int side=0;side<2;side++)for(int x=starts[side];x<=ends[side];x++){
+            float coverage=0;for(int k=0;k<2;k++)coverage+=fmaxf(0,fminf(1,right[k]-x)-fmaxf(0,fminf(1,left[k]-x)))*.5f;
+            unsigned a=(unsigned)fminf(255,coverage*fade*255);if(a)row[x]=nps64_c3d_blend(row[x],color,a);
+        }
+    }
+}
+static inline uint32_t nps64_c3d_shell_color(const char *name){
+    if(name&&(strstr(name,"Zelda")||strstr(name,"Majora")||strstr(name,"Ocarina")))return 0xffc49a2c;
+    if(name&&strstr(name,"Donkey Kong"))return 0xffc9a828;
+    if(name&&strstr(name,"Spider-Man"))return 0xffa63434;
+    if(name&&(strstr(name,"Rayman")||strstr(name,"Tonic")))return 0xff3b7a4c;
     return 0xff6b727e;
 }
-
-static void nps64_c3d_draw_cartridge(
-    uint32_t *fb, float cx, float cy, float scale,
-    float yaw, float pitch, uint32_t shell_color, uint32_t accent,
-    const uint32_t *cover, int cw, int ch,
-    bool mirror, float floor_y, float opacity)
-{
-    /* N64 cartridge normalized half-extents: W=0.68, H=0.47, D=0.11 */
-    const float W = 0.68f, H = 0.47f, D = 0.11f;
-    const float RW = 0.62f, RH = 0.49f; /* top ridge slightly narrower/taller */
-
-    /* Determine which side is visible from yaw */
-    float syaw = sinf(yaw);
-
-    /* 1. Side thickness face (left if yaw > 0, right if yaw < 0) */
-    if (fabsf(syaw) > 0.03f) {
-        float sx = syaw > 0.0f ? -W : W;
-        Nps64ProjVtx side[4] = {
-            nps64_c3d_proj(sx,  H - 0.04f,  D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(sx,  H - 0.04f, -D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(sx, -H,         -D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(sx, -H,          D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        nps64_c3d_quad(fb, side, shell_color, 0.58f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
+static void nps64_c3d_draw_cartridge(uint32_t *fb,float cx,float cy,float scale,float yaw,float pitch,uint32_t shell,uint32_t accent,const uint32_t *cover,int cw,int ch,bool mirror,float floor_y,float opacity){
+    (void)accent;const float depth=.105f;
+    const Nps64CartTransform transform={cosf(yaw),sinf(yaw),cosf(pitch),sinf(pitch),cx,cy,scale,floor_y,mirror};
+    Nps64ProjVtx front[NPS64_SHELL_POINTS],outer[NPS64_SHELL_POINTS],back[NPS64_SHELL_POINTS];
+    for(int i=0;i<NPS64_SHELL_POINTS;i++){float x=nps64_shell_profile[i][0],y=nps64_shell_profile[i][1];
+        front[i]=nps64_c3d_proj(&transform,x*.978f,y*.968f,-depth,0,0);
+        outer[i]=nps64_c3d_proj(&transform,x,y,-depth+.032f,0,0);
+        back[i]=nps64_c3d_proj(&transform,x,y,depth,0,0);}
+    if(mirror){float lo=1e9f,hi=-1e9f;
+        for(int i=0;i<NPS64_SHELL_POINTS;i++){lo=fminf(lo,fminf(front[i].sy,fminf(outer[i].sy,back[i].sy)));hi=fmaxf(hi,fmaxf(front[i].sy,fmaxf(outer[i].sy,back[i].sy)));}
+        if(lo>=floor_y+92 || hi<floor_y)return;
     }
-
-    /* 2. Top beveled ridge */
-    {
-        Nps64ProjVtx top[4] = {
-            nps64_c3d_proj(-RW, RH, -D * 0.85f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( RW, RH, -D * 0.85f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( RW, H,   D,         0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-RW, H,   D,         0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        nps64_c3d_quad(fb, top, shell_color, 1.18f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
+    for(int i=0;i<NPS64_SHELL_POINTS;i++){int j=(i+1)%NPS64_SHELL_POINTS;
+        Nps64ProjVtx side[4]={back[j],back[i],outer[i],outer[j]},bevel[4]={outer[j],outer[i],front[i],front[j]};
+        float dx=nps64_shell_profile[j][0]-nps64_shell_profile[i][0],dy=nps64_shell_profile[j][1]-nps64_shell_profile[i][1];
+        float len=sqrtf(dx*dx+dy*dy),light=.69f+(len>0?dx/len*.15f:0);
+        float area=nps64_c3d_edge(side[0].sx,side[0].sy,side[1].sx,side[1].sy,side[2].sx,side[2].sy);
+        if((mirror?area>0:area<0))nps64_c3d_quad(fb,side,shell,light,NULL,0,0,mirror,floor_y,92,opacity);
+        nps64_c3d_quad(fb,bevel,shell,light+.30f,NULL,0,0,mirror,floor_y,92,opacity);
     }
-
-    /* 3. Main front shell */
-    {
-        Nps64ProjVtx front[4] = {
-            nps64_c3d_proj(-W,  H, D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( W,  H, D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( W, -H, D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-W, -H, D, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        nps64_c3d_quad(fb, front, shell_color, 0.96f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
+    nps64_c3d_polygon(fb,front,NPS64_SHELL_POINTS,nps64_c3d_shade(shell,.99f),mirror,floor_y,opacity);
+    /* Molded vertical grip seams and connector recess. */
+    for(int k=0;k<3;k++){
+        float x0=k==2?-.40f:(k? .52f:-.526f),x1=k==2?.40f:x0+.006f;
+        float y0=k==2?-.443f:-.38f,y1=k==2?-.407f:.32f;
+        Nps64ProjVtx q[4]={nps64_c3d_proj(&transform,x0,y1,-depth-.002f,0,0),nps64_c3d_proj(&transform,x1,y1,-depth-.002f,1,0),nps64_c3d_proj(&transform,x1,y0,-depth-.002f,1,1),nps64_c3d_proj(&transform,x0,y0,-depth-.002f,0,1)};
+        nps64_c3d_quad(fb,q,k==2?0xff272b30:0xff444950,1,NULL,0,0,mirror,floor_y,92,opacity*.65f);
     }
-
-    /* 4. Side grip notches (subtle darker shoulders on N64 cart) */
-    {
-        Nps64ProjVtx grip_l[4] = {
-            nps64_c3d_proj(-W,         H * 0.65f, D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-W * 0.83f, H * 0.65f, D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-W * 0.83f, -H,        D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-W,         -H,        D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        Nps64ProjVtx grip_r[4] = {
-            nps64_c3d_proj(W * 0.83f,  H * 0.65f, D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(W,          H * 0.65f, D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(W,         -H,         D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(W * 0.83f, -H,         D + 0.002f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        nps64_c3d_quad(fb, grip_l, shell_color, 0.80f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
-        nps64_c3d_quad(fb, grip_r, shell_color, 0.80f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
-    }
-
-    /* 5. Bottom PCB connector lip */
-    {
-        Nps64ProjVtx lip[4] = {
-            nps64_c3d_proj(-W * 0.72f, -H + 0.08f, D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( W * 0.72f, -H + 0.08f, D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( W * 0.72f, -H,         D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-W * 0.72f, -H,         D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        nps64_c3d_quad(fb, lip, 0xff222730, 1.0f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
-    }
-
-    /* 6. Recessed label bezel + Cover art (or stylized N64 placeholder) */
-    {
-        const float LW = 0.48f, LT = 0.38f, LB = -0.32f;
-        Nps64ProjVtx bezel[4] = {
-            nps64_c3d_proj(-LW - 0.025f, LT + 0.025f, D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( LW + 0.025f, LT + 0.025f, D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( LW + 0.025f, LB - 0.025f, D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-LW - 0.025f, LB - 0.025f, D + 0.003f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        nps64_c3d_quad(fb, bezel, 0xff161b23, 1.0f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
-
-        Nps64ProjVtx label[4] = {
-            nps64_c3d_proj(-LW, LT, D + 0.005f, 0.0f, 0.0f, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( LW, LT, D + 0.005f, 1.0f, 0.0f, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj( LW, LB, D + 0.005f, 1.0f, 1.0f, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            nps64_c3d_proj(-LW, LB, D + 0.005f, 0.0f, 1.0f, yaw, pitch, cx, cy, scale, floor_y, mirror),
-        };
-        if (cover && cw > 0 && ch > 0) {
-            nps64_c3d_quad(fb, label, 0xffffffff, 1.02f, cover, cw, ch, mirror, floor_y, 92.0f, opacity);
-        } else {
-            nps64_c3d_quad(fb, label, 0xff1f2836, 1.0f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
-            Nps64ProjVtx strip[4] = {
-                nps64_c3d_proj(-LW, LT,        D + 0.006f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-                nps64_c3d_proj( LW, LT,        D + 0.006f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-                nps64_c3d_proj( LW, LT - 0.11f, D + 0.006f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-                nps64_c3d_proj(-LW, LT - 0.11f, D + 0.006f, 0, 0, yaw, pitch, cx, cy, scale, floor_y, mirror),
-            };
-            nps64_c3d_quad(fb, strip, accent, 1.0f, NULL, 0, 0, mirror, floor_y, 92.0f, opacity);
-        }
+    float w=.488f,h=.288f,mid=-.025f;
+    for(int layer=0;layer<2;layer++){
+        float ww=w,hh=h;if(layer&&cover&&cw>0&&ch>0){float ratio=(float)cw/ch;if(ratio>ww/hh)hh=ww/ratio;else ww=hh*ratio;}
+        Nps64ProjVtx q[4]={nps64_c3d_proj(&transform,-ww,mid+hh,-depth-.004f-layer*.001f,0,0),nps64_c3d_proj(&transform,ww,mid+hh,-depth-.004f-layer*.001f,1,0),nps64_c3d_proj(&transform,ww,mid-hh,-depth-.004f-layer*.001f,1,1),nps64_c3d_proj(&transform,-ww,mid-hh,-depth-.004f-layer*.001f,0,1)};
+        nps64_c3d_quad(fb,q,0xff191d24,1,layer?cover:NULL,cw,ch,mirror,floor_y,92,opacity);
     }
 }
-
 #endif

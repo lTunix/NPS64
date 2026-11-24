@@ -50,3 +50,16 @@ de `port/ps4_crashlog.cpp` de [DolphinPS4](https://github.com/iHaiDeeZ/DolphinPS
 (revisión 69360a1); la captura y escritura acotada se implementan en `src/gpu_crashlog.c`.
 
 Cheats: base `mupencheat.txt` de Mupen64Plus, copyright (C) 2008 Gent, GPL-2.0-or-later, adaptada originalmente de la base Project64 con permiso. Se conserva su cabecera completa en `assets/mupencheat.txt` y se incluye `CHEAT-NOTICE.txt` en el PKG. Procedencia y hash en `assets/mupencheat.source.json`. El catálogo compilado selecciona CRC1/CRC2 y región exactos; los nombres y códigos se conservan en inglés.
+
+## Cartridge shell model
+
+The library cartridge exterior is derived from **N64 cartridge shell redux**
+by **jmsaltzman**, released under the Creative Commons Public Domain Dedication.
+Original: https://www.thingiverse.com/thing:5153622 ; download mirror and license:
+https://gamepayne.com/3D-Prints/ . NPS64 extracts a simplified exterior profile
+and supplies its own bevels, label surface and antialiased renderer. The source
+STL and supplied notice are retained under `assets/models/`.
+
+### Library console model
+
+The N64 launch animation incorporates the low-poly N64 model by [Dorran](https://dorran.itch.io/low-poly-pixely-consoles), adapted to a triangulated runtime mesh with its original UV mapping and a resized material. Used under the author’s permission for game/art projects. The original asset pack is not redistributed; see `assets/models/CONSOLE-NOTICE.txt`.

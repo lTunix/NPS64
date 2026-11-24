@@ -1,6 +1,7 @@
 /* Native 720p icon.jpeg-inspired UI, 3D cartridge carousel with reflections, and modals. GPL-2.0-or-later */
 #include "library_ui.h"
 #include "cartridge3d.h"
+#include "console3d.h"
 #include "nps64_logo.h"
 #include "i18n.h"
 #include "platform.h"
@@ -20,6 +21,15 @@
 static unsigned char *font;
 static float carousel_pos = -1.0f;
 static float idle_phase = 0.0f;
+static float launch_progress = -1.0f;
+static uint32_t *launch_scene;
+static bool launch_scene_tried;
+void library_ui_launch(float progress){
+    launch_progress=progress<0?-1:fminf(1,progress);
+    if(progress<0){free(launch_scene);launch_scene=NULL;launch_scene_tried=false;}
+    else if(!launch_scene_tried){launch_scene_tried=true;launch_scene=malloc(SCREEN_W*SCREEN_H*sizeof(*launch_scene));}
+}
+static float launch_ease(float x){x=fmaxf(0,fminf(1,x));return x*x*(3-2*x);}
 
 static void title(const char *name,char out[256]) {
     cover_title(name,out,256);
@@ -227,11 +237,7 @@ void library_ui_settings(const char *heading,const char *subtitle,const char *co
     text(232,686,nps64_tr("La biblioteca siempre ocupa 16:9; el formato del juego se guarda por separado."),0,0xff94a5bf,990);
 }
 
-void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t accent,const char *message,const char *updates,bool sidebar_focus,unsigned sidebar_selected) {
-    (void)sidebar_focus;(void)sidebar_selected;
-    const int floor_y=424;
-    draw_obsidian_stage(accent,floor_y);
-
+static void library_header(size_t count,uint32_t accent,const char *updates){
     /* Minimalist icon.jpeg-inspired header */
     draw_n64_emblem(66,48,54);
     text(104,22,"NPS64",2,0xfff3f6fb,160);
@@ -251,49 +257,100 @@ void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t acc
         text_centered(ux+uw/2,31,updates,0,accent,uw-20);
     }
 
+}
+
+/* Zoom the scene with nearest sampling to preserve its pixel art material.
+ * Clamp the moving viewport to the scene so no empty borders are introduced. */
+static void library_launch_finish(float seconds,float ui_fade){
+    uint32_t *fb=platform_framebuffer();
+    if(launch_scene&&ui_fade>0){
+        unsigned alpha=(unsigned)(ui_fade*255);
+        for(unsigned i=0;i<SCREEN_W*SCREEN_H;i++)fb[i]=nps64_c3d_blend(fb[i],launch_scene[i],alpha);
+    }
+    float camera=launch_ease((seconds-NPS64_LIBRARY_ZOOM_START)/1.55f);
+    if(launch_scene&&camera>0){
+        memcpy(launch_scene,fb,SCREEN_W*SCREEN_H*sizeof(*fb));
+        float zoom=1+1.30f*camera,half_w=SCREEN_W*.5f/zoom,half_h=SCREEN_H*.5f/zoom;
+        float cx=SCREEN_W*.5f+(NPS64_CONSOLE_X-SCREEN_W*.5f)*camera;
+        float cy=SCREEN_H*.5f+(NPS64_CONSOLE_Y-20-SCREEN_H*.5f)*camera;
+        cx=fmaxf(half_w,fminf(SCREEN_W-half_w,cx));cy=fmaxf(half_h,fminf(SCREEN_H-half_h,cy));
+        int columns[SCREEN_W];
+        for(int x=0;x<SCREEN_W;x++)columns[x]=(int)fmaxf(0,fminf(SCREEN_W-1,cx+(x+.5f-SCREEN_W*.5f)/zoom));
+        for(int y=0;y<SCREEN_H;y++){
+            int sy=(int)fmaxf(0,fminf(SCREEN_H-1,cy+(y+.5f-SCREEN_H*.5f)/zoom));
+            const uint32_t *row=launch_scene+sy*SCREEN_W;uint32_t *dst=fb+y*SCREEN_W;
+            for(int x=0;x<SCREEN_W;x++)dst[x]=row[columns[x]];
+        }
+    }
+    float fade=launch_ease((seconds-NPS64_LIBRARY_FADE_START)/.75f);
+    if(fade>0)box_alpha(0,0,SCREEN_W,SCREEN_H,0xff000000,(unsigned)(255*fade));
+}
+
+void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t accent,const char *message,const char *updates,bool sidebar_focus,unsigned sidebar_selected) {
+    (void)sidebar_focus;(void)sidebar_selected;
+    const int floor_y=424;
+    float seconds=launch_progress<0?-1:(float)(launch_progress*NPS64_LIBRARY_LAUNCH_SECONDS);
+    float ui_fade=count?launch_ease((seconds-NPS64_LIBRARY_INSERT_END)/.45f):0;
+    draw_obsidian_stage(accent,floor_y);
+
+    nps64_console_draw(platform_framebuffer(),false);
+
+
     if(count){
         if(carousel_pos<0.0f||fabsf(carousel_pos-(float)selected)>8.0f)carousel_pos=(float)selected;
-        else carousel_pos+=((float)selected-carousel_pos)*0.24f;
+        else if(launch_progress<0)carousel_pos+=((float)selected-carousel_pos)*0.24f;
         idle_phase+=0.045f;
 
-        /* Request covers for visible neighborhood */
+        /* A physical stack of flat cartridges; the active one pulls forward.
+         * Seven neighbors fit within the existing eight-image cover cache. */
         int center_idx=(int)selected;
-        for(int off=-2;off<=2;off++){
-            int idx=center_idx+off;
-            if(idx>=0&&(size_t)idx<count)covers_request(&games[idx]);
+        for(int off=-3;off<=3;off++){
+            int idx=center_idx+off;if(idx>=0&&(size_t)idx<count)covers_request(&games[idx]);
         }
-
-        /* Draw outer-to-inner so center hero cartridge sits cleanly on top */
-        const int order[5]={-2,2,-1,1,0};
-        for(int pass=0;pass<2;pass++){ /* pass 0: reflections, pass 1: solid cartridges */
-            bool mirror=(pass==0);
-            for(int k=0;k<5;k++){
-                int idx=center_idx+order[k];
-                if(idx<0||(size_t)idx>=count)continue;
+        for(int pass=0;pass<2;pass++)for(int lifted=0;lifted<2;lifted++){
+            bool mirror=pass==0;
+            for(int off=3;off>=-3;off--){
+                int idx=center_idx+off;if(idx<0||(size_t)idx>=count)continue;
+                if(launch_progress>=0&&(size_t)idx==selected)continue;
                 float rel=(float)idx-carousel_pos;
-                float abs_rel=fabsf(rel);
-                if(abs_rel>2.6f)continue;
-                float cx=640.0f+rel*248.0f;
-                float scale=176.0f-abs_rel*34.0f;
-                if(scale<88.0f)scale=88.0f;
-                float cy=330.0f-abs_rel*12.0f+(abs_rel<0.3f?sinf(idle_phase)*3.0f:0.0f);
-                float yaw=-rel*0.34f+(abs_rel<0.2f?sinf(idle_phase*0.7f)*0.07f:0.0f);
-                float pitch=0.14f;
-                float opacity=mirror?0.32f:(1.0f-abs_rel*0.18f);
-                if(opacity<0.22f)opacity=0.22f;
-
-                if(!mirror){
-                    int sw=(int)(scale*0.78f);
-                    box_alpha((int)cx-sw,floor_y-2,sw*2,5,0xff040608,135);
-                }
-
+                float pull=fmaxf(0,1-fabsf(rel));pull=pull*pull*(3-2*pull);
+                if((pull>.02f)!=(lifted!=0))continue;
+                float cx=255+rel*5+pull*310;
+                float cy=300+fmaxf(-3,fminf(3,rel))*23-pull*8;
+                float scale=162+pull*57;
+                float yaw=-.22f+pull*.06f;
+                float pitch=1.06f-pull*.88f;
+                float opacity=(mirror?.20f:1)*(1-launch_ease(seconds/NPS64_LIBRARY_INSERT_END));
+                if(opacity<=0)continue;
                 int cw=0,ch=0;void *handle=NULL;
                 const uint32_t *cover=covers_acquire(&games[idx],&cw,&ch,&handle);
-                uint32_t shell=nps64_c3d_shell_color(games[idx].name);
-                nps64_c3d_draw_cartridge(platform_framebuffer(),cx,cy,scale,yaw,pitch,shell,accent,cover,cw,ch,mirror,(float)floor_y,opacity);
+                nps64_c3d_draw_cartridge(platform_framebuffer(),cx,cy,scale,yaw,pitch,
+                    nps64_c3d_shell_color(games[idx].name),accent,cover,cw,ch,mirror,(float)floor_y,opacity);
                 covers_release(handle);
             }
         }
+
+        if(launch_progress>=0){
+            float move=launch_ease(seconds/.75f);
+            float insert=launch_ease((seconds-.75f)/.50f);
+            /* Move above the physical slot, rotate upright, then seat it. */
+            float rel=(float)selected-carousel_pos;
+            float pull=launch_ease(1-fabsf(rel));
+            float x0=255+rel*5+pull*310,y0=300+fmaxf(-3,fminf(3,rel))*23-pull*8,s0=162+pull*57;
+            float cx=x0+(NPS64_CONSOLE_X-x0)*move;
+            float cy=y0+(NPS64_CONSOLE_Y-122-y0)*move+54*insert;
+            float scale=s0+(100-s0)*move;
+            int cw=0,ch=0;void *handle=NULL;
+            const uint32_t *cover=covers_acquire(&games[selected],&cw,&ch,&handle);
+            nps64_c3d_draw_cartridge(platform_framebuffer(),cx,cy,scale,(-.22f+pull*.06f)+(NPS64_CONSOLE_YAW-(-.22f+pull*.06f))*move,(1.06f-pull*.88f)+(NPS64_CONSOLE_PITCH-(1.06f-pull*.88f))*move,
+                nps64_c3d_shell_color(games[selected].name),accent,cover,cw,ch,false,(float)floor_y,1);
+            covers_release(handle);
+            if(insert>0)nps64_console_draw(platform_framebuffer(),true);
+        }
+
+        if(ui_fade>=1){library_launch_finish(seconds,0);return;}
+        if(launch_scene&&ui_fade>0)memcpy(launch_scene,platform_framebuffer(),SCREEN_W*SCREEN_H*sizeof(*launch_scene));
+        library_header(count,accent,updates);
 
         /* Active game title + metadata */
         char gtitle[256];title(games[selected].name,gtitle);
@@ -326,6 +383,7 @@ void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t acc
             cx_card+=card_w[i]+gap;
         }
     }else{
+        library_header(count,accent,updates);
         text_centered(640,220,nps64_tr("Tu proxima aventura empieza aqui"),2,0xfff3f6fb,980);
         text_centered(640,275,nps64_tr("Copia tus juegos en /data/NPS64/games"),1,0xff94a5bf,900);
         text_centered(640,316,nps64_tr("Formatos .n64, .z64 y .v64"),1,accent,900);
@@ -340,6 +398,7 @@ void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t acc
     hint(hx,653,KEY_OPTIONS,nps64_tr("Salir"),0xffcbd5e1);
     char cov[96];covers_status(cov,sizeof(cov));
     text(44,683,message&&*message?message:cov,0,accent,1180);
+    if(launch_progress>=0)library_launch_finish(seconds,ui_fade);
 }
 
 void library_ui_modal(const Nps64UpdaterInfo *info,uint32_t accent){
@@ -397,7 +456,7 @@ void library_ui_modal(const Nps64UpdaterInfo *info,uint32_t accent){
     }
 }
 
-void library_ui_shutdown(void){covers_shutdown();free(font);font=NULL;}
+void library_ui_shutdown(void){library_ui_launch(-1);nps64_console_clear();covers_shutdown();free(font);font=NULL;}
 
 void library_ui_pause(const char *const *labels,unsigned count,unsigned selected,unsigned slot,uint32_t accent,const char *message,const char *updates) {
     rounded_box(282,80,716,568,12,0xff121519,0xff2b3646,2);

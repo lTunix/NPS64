@@ -52,9 +52,21 @@ bool platform_present(void){
 #ifdef NPS64_UPDATES
  if(!strcmp(message,nps64_tr("Leyendo ROM. Espera..."))||!strcmp(message,nps64_tr("Partida guardada. Selecciona otro juego"))){char status[160];assert(!strcmp(current_message(status,sizeof status),message));}
 #endif
+ if(launch_pending && !strcmp(message,nps64_tr("Leyendo ROM. Espera..."))){
+  assert(now-launch_started+1e-6>=NPS64_LIBRARY_LAUNCH_SECONDS);
+  for(unsigned i=0;i<SCREEN_W*SCREEN_H;i++)assert(fb[i]==0xff000000u);
+ }
  now+=1./60;return true;}
 void platform_poll(Input p[4]){
- memset(p,0,4*sizeof(*p));p[0].connected=true;tick++;
+ memset(p,0,4*sizeof(*p));p[0].connected=true;
+ static bool cancellation_tested,retry_launch;static size_t launch_selection;
+ if(launch_pending){
+  assert(!running&&!covers_paused);assert(game_count&&selected<game_count);
+  if(!cancellation_tested){launch_selection=selected;if(now-launch_started>.15){p[0].buttons=BTN_BACK;cancellation_tested=true;retry_launch=true;}return;}
+  assert(selected==launch_selection);p[0].buttons=(tick&1)?BTN_SCAN:BTN_GAME_SETTINGS;return;
+ }
+ if(retry_launch){assert(!running);retry_launch=false;p[0].buttons=BTN_CONFIRM;return;}
+ tick++;
  switch(tick){
  case 1:assert(game_count==2);p[0].buttons=BTN_UPDATE;break;
  case 3:assert(settings_page==1);screenshot("build/settings-general.ppm");p[0].buttons=BTN_CONFIRM;break;
@@ -149,5 +161,6 @@ int main(void){
  assert(!strcmp(aspect_label(NPS64_ASPECT_EXPERIMENTAL),"16:9 experimental"));wide_profile=NULL;
  aspect_change(false);assert(aspect_mode==NPS64_ASPECT_NATIVE&&!widescreen);
  puts("PASS frontend live aspect: three modes, reverse cycling, per-ROM persistence, no slot change or visible cheat entry, unsupported profile skipped");
+ puts("PASS launch animation: cancellation, input freeze, delayed ROM load, black loading present and return to library");
  puts("PASS frontend: sidebar, English default, live English/Spanish switch and persistence, cheat library/pause toggles and persistence, variant exclusion, general HUD, per-game isolation, launch and pause");return 0;
 }

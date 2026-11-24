@@ -90,6 +90,11 @@ static Game games[512],current;
 static size_t game_count,selected;
 static Input pads[4];
 static bool running,paused,quit_requested,options_dirty,core_shutdown;
+#ifdef NPS64_HD_UI
+static bool launch_pending;
+static double launch_started;
+#define LIBRARY_LAUNCH_SECONDS NPS64_LIBRARY_LAUNCH_SECONDS
+#endif
 #if defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
 #ifndef NPS64_GAME_TEST_SECONDS
 #define NPS64_GAME_TEST_SECONDS 0.0
@@ -890,6 +895,16 @@ static bool start_game(void) {
 #endif
     notify(bad_save?nps64_tr("Partida no cargada; original conservado. Revisa el registro"):nps64_tr("L3 + R3: pausa / estados / volver a biblioteca")); return true;
 }
+static void request_game_start(void){
+#ifdef NPS64_HD_UI
+    if(!game_count||launch_pending)return;
+    launch_pending=true;launch_started=platform_time();settings_page=0;
+    library_ui_launch(0);
+#else
+    start_game();
+#endif
+}
+
 static void stop_game(void) {
 #ifdef NPS64_FRAME_CAPTURE_TEST
     nps64_frame_capture_finish();
@@ -978,6 +993,12 @@ static void settings_draw(void) {
 #endif
 }
 static void menu_draw(void) {
+#ifdef NPS64_HD_UI
+    if(launch_pending){
+        library_ui_draw(games,game_count,selected,accent[theme],"","",false,0);
+        return;
+    }
+#endif
     rect(0,0,SCREEN_W,SCREEN_H,0xff101e30);
     rect(0,0,SCREEN_W,5,accent[theme]);
     platform_text(64,40,"NPS64 by lTunix",accent[theme],4);
@@ -1113,21 +1134,21 @@ int main(void) {
     nps64_log("NPS64 by lTunix " NPS64_VERSION "; Vulkan; synchronous FullSync; audio recovery; no session cap\n");
 #elif defined(NPS64_GPU_GAME_TEST)
     nps64_log_init(DATA_ROOT "/vulkan-game-test.log");
-    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.58.log");
-    nps64_log("NPS64 Vulkan Game Test 00.58; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
+    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.66.log");
+    nps64_log("NPS64 Vulkan Game Test 00.66; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
 #else
     nps64_log_init(DATA_ROOT "/nps64.log");
 #endif
 #if defined(NPS64_GPU_GAME_TEST)
     nps64_log("[gpu] physical compute probes passed; game workloads still experimental\n");
 #elif defined(NPS64_HLE_GAME)
-    nps64_log("NPS64 00.58 Ari64 / Angrylion + Vulkan game geometry sequence\n");
+    nps64_log("NPS64 00.66 Ari64 / Angrylion + Vulkan game geometry sequence\n");
 #elif defined(NPS64_GPU_EXPERIMENTAL)
-    nps64_log("NPS64 00.58 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
+    nps64_log("NPS64 00.66 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
 #elif defined(NPS64_GPU) && defined(__ORBIS__)
-    nps64_log("NPS64 00.58 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
+    nps64_log("NPS64 00.66 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
 #elif defined(NPS64_GPU)
-    nps64_log("NPS64 00.58 core 890323d Ari64 / Vulkan + Angrylion\n");
+    nps64_log("NPS64 00.66 core 890323d Ari64 / Vulkan + Angrylion\n");
 #else
 #ifdef NPS64_CPU_RDP_PGO
     nps64_log("NPS64 by lTunix " NPS64_VERSION " CPU ONLY core 890323d Ari64 / Angrylion PGO\n");
@@ -1236,6 +1257,24 @@ int main(void) {
         if(!(held&(BTN_UP|BTN_DOWN|BTN_LEFT|BTN_RIGHT))) repeat_at=now+0.3;
         if(cheat_screen){cheats_input(pressed);if(cheat_screen){cheats_draw();goto present_frame;}pressed=0;}
         if(!running) {
+#ifdef NPS64_HD_UI
+            if(launch_pending){
+                if(pressed&(BTN_BACK|BTN_EXIT)){
+                    launch_pending=false;library_ui_launch(-1);
+                    if(pressed&BTN_EXIT)quit_requested=true;
+                    menu_draw();goto present_frame;
+                }
+                float progress=(float)((now-launch_started)/LIBRARY_LAUNCH_SECONDS);
+                library_ui_launch(fminf(progress,1));
+                menu_draw();
+                if(progress<1)goto present_frame;
+                /* Keep the loading present black; ROM errors return to browsing. */
+                start_game();launch_pending=false;library_ui_launch(-1);
+                previous=pads[0].buttons;repeat_at=platform_time()+.3;
+                if(!running){menu_draw();goto present_frame;}
+                pressed=held=0;pads[0].joy=0;goto game_frame;
+            }
+#endif
 #ifdef NPS64_UPDATES
             if(update_modal_handle(pressed)){menu_draw();goto present_frame;}
 #endif
@@ -1267,7 +1306,7 @@ int main(void) {
                         if(settings_row==4)editing_game.resolution^=1;
                         if(settings_row<5 && !nps64_game_settings_save(GAME_SETTINGS_DIR,games[selected].key,&editing_game))notify(nps64_tr("No se pudo guardar ajuste del juego"));
                         if((pressed&BTN_CONFIRM)&&settings_row==5){if(nps64_game_settings_reset(GAME_SETTINGS_DIR,games[selected].key))nps64_game_settings_load(GAME_SETTINGS_DIR,games[selected].key,&preferences.defaults,&editing_game);else notify(nps64_tr("No se pudo restablecer"));}
-                        if((pressed&BTN_CONFIRM)&&settings_row==6)start_game();
+                        if((pressed&BTN_CONFIRM)&&settings_row==6)request_game_start();
                         if((pressed&BTN_CONFIRM)&&settings_row==7)open_cheats();
                         if((pressed&BTN_CONFIRM)&&settings_row==8){settings_page=0;sidebar_selected=0;}
                     } else {
@@ -1314,11 +1353,14 @@ int main(void) {
                 char text[160]; snprintf(text,sizeof(text),nps64_tr("Biblioteca actualizada: %zu ROMs. Selecciona un juego"),game_count); notify(text);
             }
 
-            if((pressed&BTN_CONFIRM) && game_count) start_game();
+            if((pressed&BTN_CONFIRM) && game_count) request_game_start();
             if(pressed&BTN_BACK) notify(nps64_tr("Ya estas en la biblioteca. X: abrir | Cuadrado: buscar"));
             if(pressed&BTN_EXIT) quit_requested=true;
             if(!running) menu_draw();
         }
+#ifdef NPS64_HD_UI
+    game_frame:
+#endif
         if(running) {
 #ifdef NPS64_HLE_GAME
             if(hle_preview) {
@@ -1444,7 +1486,7 @@ int main(void) {
                     nps64_log("[autosave] frame=%llu elapsed_ms=%.3f ok=%u wrote=%u\n",(unsigned long long)core_frames,1000*(platform_time()-save_started),save_ok!=0,sram_wrote!=0);
                 }
             }
-            if(running) {
+        if(running) {
 #ifdef NPS64_HLE_GAME
                 if(hle_continuous&&hle_frame_ready)hle_game_draw();else game_video_draw();
 #else

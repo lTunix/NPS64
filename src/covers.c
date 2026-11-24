@@ -20,11 +20,18 @@
 #ifndef COVER_ROOT
 #define COVER_ROOT "/data/NPS64/covers"
 #endif
+#ifndef NPS64_ASSET_ROOT
+#define NPS64_ASSET_ROOT "/app0"
+#endif
+#ifndef COVER_DEFAULT_PATH
+#define COVER_DEFAULT_PATH NPS64_ASSET_ROOT "/cover-default.png"
+#endif
 #define LIMIT (2*1024*1024)
 typedef struct {uint32_t *pixels;int w,h,target_w,target_h;} View;
 typedef struct {unsigned references;uint32_t *pixels;int w,h;View views[2];} CoverImage;
 typedef struct {char name[256];CoverImage *image;uint64_t token,stamp;bool attempted;} Slot;
 typedef struct {char name[256];uint64_t token;unsigned epoch;} Job;
+static CoverImage *fallback;
 static Slot slots[8];static Job queue[8],downloads[8];static unsigned count,download_count,epoch;
 static uint64_t clock_id,next_token;
 static char misses[128][17];static unsigned miss_count,miss_next;
@@ -153,6 +160,7 @@ static void *network_worker(void *unused){
 }
 void covers_init(void){
     if(started)return;mkdir(COVER_ROOT,0777);FILE *f=fopen(COVER_CATALOG,"rb");if(f){catalog=calloc(1,256*1024+1);if(catalog)fread(catalog,1,256*1024,f);fclose(f);}
+    if(!fallback){int bytes=0;unsigned char *data=read_png(COVER_DEFAULT_PATH,&bytes);if(data){fallback=image_decode(data,bytes);free(data);}}
     stop=false;paused=false;count=download_count=miss_count=miss_next=0;epoch++;
     if(!pthread_create(&network_thread,NULL,network_worker,NULL))network_started=true;
     if(!pthread_create(&thread,NULL,worker,NULL))started=true;
@@ -175,6 +183,7 @@ void covers_draw(const Game *game,int x,int y,int w,int h){
     if(w<=0||h<=0||w>SCREEN_W||h>SCREEN_H)return;
     pthread_mutex_lock(&mutex);CoverImage *image=NULL;
     for(unsigned i=0;i<8;i++)if(!strcmp(slots[i].name,game->name)&&slots[i].image){image=slots[i].image;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);break;}
+    if(!image&&fallback){image=fallback;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);}
     pthread_mutex_unlock(&mutex);if(!image)return;
     int dw,dh;fit(w,h,image->w,image->h,&dw,&dh);x+=(w-dw)/2;y+=(h-dh)/2;
     View *view=NULL;for(unsigned i=0;i<2;i++)if(image->views[i].target_w==w&&image->views[i].target_h==h&&image->views[i].pixels)view=&image->views[i];
@@ -194,6 +203,7 @@ const uint32_t *covers_acquire(const Game *game,int *w,int *h,void **handle){
     if(!game)return NULL;
     pthread_mutex_lock(&mutex);CoverImage *image=NULL;
     for(unsigned i=0;i<8;i++)if(!strcmp(slots[i].name,game->name)&&slots[i].image){image=slots[i].image;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);break;}
+    if(!image&&fallback){image=fallback;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);}
     pthread_mutex_unlock(&mutex);
     if(!image)return NULL;
     if(w)*w=image->w;if(h)*h=image->h;if(handle)*handle=image;
@@ -203,5 +213,5 @@ void covers_release(void *handle){image_release((CoverImage*)handle);}
 void covers_shutdown(void){
     pthread_mutex_lock(&mutex);stop=true;pthread_cond_broadcast(&ready);pthread_cond_broadcast(&network_ready);pthread_mutex_unlock(&mutex);
     if(started){pthread_join(thread,NULL);started=false;}if(network_started){pthread_join(network_thread,NULL);network_started=false;}
-    for(unsigned i=0;i<8;i++){image_release(slots[i].image);slots[i]=(Slot){0};}free(catalog);catalog=NULL;count=download_count=0;
+    for(unsigned i=0;i<8;i++){image_release(slots[i].image);slots[i]=(Slot){0};}free(catalog);catalog=NULL;image_release(fallback);fallback=NULL;count=download_count=0;
 }

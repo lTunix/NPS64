@@ -2,6 +2,7 @@
 """Package/verify the isolated test title; never upload or publish."""
 from pathlib import Path
 import argparse, hashlib, json, os, shutil, struct, subprocess
+from PIL import Image, ImageOps
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--gpu-present',action='store_true')
@@ -10,7 +11,7 @@ p.add_argument('--public-release',action='store_true')
 p.add_argument('--reference-work',type=Path,required=True)
 p.add_argument('--sdk',type=Path,required=True)
 args=p.parse_args();work=args.reference_work.resolve();sdk=args.sdk.resolve()
-version='00.75' if args.public_release else '00.58'
+version='00.75' if args.public_release else '00.66'
 build=ROOT/'build/gpu-game-test'
 if args.public_release and b'[frame-capture] armed' in (build/'nps64.elf').read_bytes():
     p.error('Frame capture diagnostic ELF cannot be packaged as a public release')
@@ -18,6 +19,8 @@ stage=build/'stage';(stage/'sce_sys/about').mkdir(parents=True,exist_ok=True)
 (stage/'sce_module').mkdir(exist_ok=True)
 env=dict(os.environ,OO_PS4_TOOLCHAIN=str(sdk),DOTNET_SYSTEM_GLOBALIZATION_INVARIANT='1')
 env['LD_LIBRARY_PATH']=str(work/'llvm/usr/lib/x86_64-linux-gnu')+':'+env.get('LD_LIBRARY_PATH','')
+# Isolate single-file .NET extraction from stale or partially cleaned shared caches.
+env.setdefault('DOTNET_BUNDLE_EXTRACT_BASE_DIR',str(ROOT/'build/pkgtool-runtime'))
 def run(command,cwd=ROOT,stdout=None):subprocess.run(list(map(str,command)),cwd=cwd,env=env,check=True,stdout=stdout)
 tools=sdk/'bin/linux';tool=tools/'PkgTool.Core'
 run([tools/'create-fself','-in='+str(build/'nps64.elf'),'-out='+str(build/'nps64.oelf'),
@@ -27,6 +30,13 @@ run(['python3',ROOT/'scripts/check_gpu_boot.py',build/'nps64.elf'])
 for name in ['sce_module/libc.prx','sce_module/libSceFios2.prx','sce_sys/about/right.sprx']:
     shutil.copyfile(sdk/'samples/piglet'/name,stage/name)
 shutil.copyfile(ROOT/'assets/font.bin',stage/'font.bin')
+with Image.open(ROOT/'assets/cover-default.png') as cover:
+    fallback=cover.convert('RGBA')
+    fallback.thumbnail((512,512),Image.Resampling.LANCZOS)
+    fallback.save(stage/'cover-default.png')
+shutil.copyfile(ROOT/'assets/models/NOTICE.txt',stage/'CARTRIDGE-MODEL-NOTICE.txt')
+shutil.copyfile(ROOT/'assets/models/CONSOLE-NOTICE.txt',stage/'CONSOLE-MODEL-NOTICE.txt')
+shutil.copyfile(ROOT/'assets/models/LICENSE.txt',stage/'CARTRIDGE-MODEL-LICENSE.txt')
 run(['python3',ROOT/'scripts/compile_cheat_database.py',ROOT/'assets/mupencheat.txt',stage/'cheats.db'])
 (stage/'CHEAT-NOTICE.txt').write_text('\n'.join((ROOT/'assets/mupencheat.txt').read_text().splitlines()[:39])+'\n')
 for asset in ['ui-font.bin','cover-catalog.txt']:
@@ -57,7 +67,7 @@ for source,dest in [(ROOT/'LICENSE','LICENSE.txt'),(ROOT/'docs/CREDITS.md','CRED
     'PS4 correctness, frame pacing and performance require hardware testing before any release.\n'
     'Keeps three VideoOut buffers, cached readback and no automatic session pause. X: normal launch.\n'
     'Reads /data/NPS64/games; isolated saves: /data/NPS64/vulkan-test-saves.\n'
-    'Main log: /data/NPS64/vulkan-game-test.log; fatal log: /data/NPS64/vulkan-game-crash-00.58.log.\n'
+    'Main log: /data/NPS64/vulkan-game-test.log; fatal log: /data/NPS64/vulkan-game-crash-00.66.log.\n'
     'Tennis USA/VC boot passed native testing; PS4 validation pending. Audio uses direct FIFO after sinc32 in this comparison. No ROMs included. No GitHub release.\n')
 notes=stage/'TEST-NOTES.txt'
 notes.write_text('00.57: exact CLZ normalization of RSP reciprocal and reciprocal-square-root inputs replaces repeated shifts. Division ROM, rounding, signs, corner cases, effects and resolution unchanged. Hardware performance validation pending. 00.56: bind Vulkan HLE callbacks at graphics connect and ROM open, so streaming-first games do not fall back to LLE because no one-shot task has run. Restore 00.53 geometry and tile admission; report streaming fallback counts. Hardware validation pending.\n'+notes.read_text())
@@ -71,7 +81,6 @@ if args.gpu_present:
     notes.write_text('00.36 experimental GPU compositor: exact Q8 bilinear/nearest, BGRA conversion and borders run in a compute shader. Three coherent cached Vulkan buffers are offered to VideoOut, with retirement before reuse/free. On PS4, registration failure disables GPU composition and retains legacy readback/scaling; host tests can copy composited output to the legacy canvas. FullSync, RDP rasterization and audio unchanged; the core adds isolated live widescreen controls. Pipeline/descriptors/buffers are persistent. Additional GPU timing and slow-frame diagnostics. PS4 validation required; not a public release.\n'+notes.read_text())
 if args.public_release:
     (stage/'TEST-NOTES.txt').write_text('NPS64 '+version+' — public Vulkan build with the hardware-validated compositor; optional widescreen profiles remain experimental. Original app identity, updater enabled, no diagnostic time limit. Saves: /data/NPS64/saves; settings: /data/NPS64/settings.cfg. Diagnostic saves remain untouched in /data/NPS64/vulkan-test-saves. No ROMs included. See README and release notes for compatibility and validation.\n')
-from PIL import Image, ImageOps
 with Image.open(ROOT/'icon.jpeg') as image:
     ImageOps.fit(image.convert('RGB'),(512,512),method=Image.Resampling.LANCZOS).save(stage/'sce_sys/icon0.png')
 content='IV0000-NPSX00064_00-NPS64PS400000000' if args.public_release else 'IV0000-NPSV00064_00-NPS64VULKANTEST0';assert len(content)==36
@@ -113,7 +122,7 @@ manifest={'package_sha256':sha,'bytes':len(data),'core_sha256':hashlib.sha256((b
           'profile':{'version':version,'updater_enabled':args.public_release or args.test_updater,'gpu_compositor':args.gpu_present,'public_release':args.public_release,'title_id':'NPSX00064' if args.public_release else 'NPSV00064','deferred_vulkan_boot':True,'audio':'Original HLE voice interpolation + output sinc32 + direct FIFO','presentation':'bilinear when filtered VI is enabled','internal_resolution':'per-game native/2x','live_resolution':True,'borrowed_gpu_frame':True,'async_log':True,'rdp_ring_words':65536,'skip_unchanged_sram':True,'presentation_simd':'SSSE3 + exact ratio specializations','native_texture_lod':True,'native_tex_rect':True,'audio_recovery_restart':4096,'smash_2x_overlap':False,'audio_stretch':False,'hle_voice_taps':0,'audio_capacity_frames':16384,'audio_prefill_frames':11520,'audio_target_frames':0,'sync_shader':False,'pipeline_cache':'RAM only; general split shader + asynchronous specialization', 'aco_debug':'nosched','scanout_buffers':3,'guard_sgprs':96,'session_limit_seconds':0},
           'gpu_stage_timings':b'[gpu-stage] diagnostic=1' in (build/'nps64.elf').read_bytes(),
           'diagnostic_frame_capture':b'[frame-capture] armed' in (build/'nps64.elf').read_bytes(),
-          'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ['src/cartridge3d.h','src/nps64_logo.h','src/updater.c','src/updater.h','src/version.h','scripts/patch_rsp_div_normalize.py','scripts/test_rsp_div_normalize.sh','tests/test_rsp_div_normalize.c','scripts/patch_hle_backend_init.py','scripts/test_hle_backend_init.sh','tests/test_hle_backend_init.cpp','scripts/patch_hle_cpu_timing.py','scripts/patch_rdp_active_rows.py','scripts/patch_rdp_batch_tuning.py','scripts/patch_rdp_batch_stats.py','src/rdp_update_window.h','tests/test_rdp_update_window.c','scripts/test_rdp_update_window.sh','scripts/patch_gpu_stage_timing.py','scripts/patch_pipeline_demand.py','tests/test_pipeline_demand.c','scripts/test_pipeline_demand.sh','scripts/patch_gsp_triangle_fast.py','scripts/patch_gsp_culldl.py','tests/test_jit_delay_entry.c','scripts/test_jit_delay_entry.sh','scripts/patch_jit_delay_entry.py','scripts/patch_gbi2_xbus.py','scripts/patch_vertex_screen_fast.py','tests/test_vertex_screen.c','tests/test_ucode_family.c','scripts/test_vertex_screen.sh','scripts/test_ucode_family.sh','scripts/patch_gbi1_persp.py','tests/test_gbi1_persp.c','scripts/test_gbi1_persp.sh','src/gsp_culldl.h','tests/gsp_triangle_oracle.c','tests/test_gsp_culldl.c','scripts/test_gsp_culldl.sh','scripts/patch_jit_mi_window.py','scripts/test_jit_mi_window.sh','tests/test_jit_mi_window.c','scripts/ps4-gpu-link.x','scripts/check_elf.py','scripts/patch_vulkan_live_resolution.py','src/widescreen.h','src/overlay_cache.h','src/cheats.c','src/cheats.h','scripts/patch_cheats.py','scripts/compile_cheat_database.py','assets/mupencheat.txt','src/gpu_presenter.c','src/gpu_presenter.h','src/gpu_present.comp','src/gpu_present_spv.h','src/platform.h','src/gpu.h','src/i18n.c','src/i18n.h','src/i18n_strings.inc','scripts/patch_vulkan_ring.py','src/save_cache.h','src/cadence_stats.h','src/log.c','src/log.h','scripts/patch_vulkan_perf.py','scripts/patch_vulkan_safety.py','src/bilinear_scaler.h','src/software_scaler.h','scripts/patch_audio.py','scripts/patch_vulkan_boot.py','src/rom_compat.h','src/audio_stretch.h','src/audio_queue.h','src/audio_resampler.h','src/storage.c','src/storage.h','src/settings.c','src/settings.h','src/library_ui.c','src/library_ui.h','src/covers.c','src/covers.h','src/cover_match.c','src/update_http_ps4.c','src/input_ps4.h','scripts/package_gpu_game_test.py','src/frontend.c','src/gpu_recipes.h','src/gpu_cache_store.h','scripts/build_gpu_game_test.py','src/gpu_vulkan.c','src/platform_ps4.c','src/gpu_pipeline_guard.c','src/gpu_compile_worker.c','src/gpu_cache_store.c','src/gpu_crashlog.c','src/gpu_recipes.c','scripts/patch_vulkan_recipes.py','scripts/patch_vulkan_async.py','scripts/patch_vulkan_cache.py','scripts/trace_vulkan_core.py']},
+          'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ['tests/test_library_launch.c','scripts/test_library_launch.sh','tests/test_console3d.c','scripts/test_console3d.sh','src/console3d.h','src/console_mesh.h','scripts/compile_console_model.py','assets/models/CONSOLE-NOTICE.txt','assets/cover-default.png','src/cartridge_profile.h','scripts/compile_cartridge_profile.py','assets/models/n64-shell-front.stl','assets/models/NOTICE.txt','src/cartridge3d.h','src/nps64_logo.h','src/updater.c','src/updater.h','src/version.h','scripts/patch_rsp_div_normalize.py','scripts/test_rsp_div_normalize.sh','tests/test_rsp_div_normalize.c','scripts/patch_hle_backend_init.py','scripts/test_hle_backend_init.sh','tests/test_hle_backend_init.cpp','scripts/patch_hle_cpu_timing.py','scripts/patch_rdp_active_rows.py','scripts/patch_rdp_batch_tuning.py','scripts/patch_rdp_batch_stats.py','src/rdp_update_window.h','tests/test_rdp_update_window.c','scripts/test_rdp_update_window.sh','scripts/patch_gpu_stage_timing.py','scripts/patch_pipeline_demand.py','tests/test_pipeline_demand.c','scripts/test_pipeline_demand.sh','scripts/patch_gsp_triangle_fast.py','scripts/patch_gsp_culldl.py','tests/test_jit_delay_entry.c','scripts/test_jit_delay_entry.sh','scripts/patch_jit_delay_entry.py','scripts/patch_gbi2_xbus.py','scripts/patch_vertex_screen_fast.py','tests/test_vertex_screen.c','tests/test_ucode_family.c','scripts/test_vertex_screen.sh','scripts/test_ucode_family.sh','scripts/patch_gbi1_persp.py','tests/test_gbi1_persp.c','scripts/test_gbi1_persp.sh','src/gsp_culldl.h','tests/gsp_triangle_oracle.c','tests/test_gsp_culldl.c','scripts/test_gsp_culldl.sh','scripts/patch_jit_mi_window.py','scripts/test_jit_mi_window.sh','tests/test_jit_mi_window.c','scripts/ps4-gpu-link.x','scripts/check_elf.py','scripts/patch_vulkan_live_resolution.py','src/widescreen.h','src/overlay_cache.h','src/cheats.c','src/cheats.h','scripts/patch_cheats.py','scripts/compile_cheat_database.py','assets/mupencheat.txt','src/gpu_presenter.c','src/gpu_presenter.h','src/gpu_present.comp','src/gpu_present_spv.h','src/platform.h','src/gpu.h','src/i18n.c','src/i18n.h','src/i18n_strings.inc','scripts/patch_vulkan_ring.py','src/save_cache.h','src/cadence_stats.h','src/log.c','src/log.h','scripts/patch_vulkan_perf.py','scripts/patch_vulkan_safety.py','src/bilinear_scaler.h','src/software_scaler.h','scripts/patch_audio.py','scripts/patch_vulkan_boot.py','src/rom_compat.h','src/audio_stretch.h','src/audio_queue.h','src/audio_resampler.h','src/storage.c','src/storage.h','src/settings.c','src/settings.h','src/library_ui.c','src/library_ui.h','src/covers.c','src/covers.h','src/cover_match.c','src/update_http_ps4.c','src/input_ps4.h','scripts/package_gpu_game_test.py','src/frontend.c','src/gpu_recipes.h','src/gpu_cache_store.h','scripts/build_gpu_game_test.py','src/gpu_vulkan.c','src/platform_ps4.c','src/gpu_pipeline_guard.c','src/gpu_compile_worker.c','src/gpu_cache_store.c','src/gpu_crashlog.c','src/gpu_recipes.c','scripts/patch_vulkan_recipes.py','scripts/patch_vulkan_async.py','scripts/patch_vulkan_cache.py','scripts/trace_vulkan_core.py']},
           'gpu_dependencies':json.loads((ROOT/'build/compute-probe-ps4/manifest.json').read_text()),
           'stable_pkg_sha256':hashlib.sha256((ROOT/'out/NPS64-by-lTunix-00.69.pkg').read_bytes()).hexdigest()}
 (build/'manifest.json').write_text(json.dumps(manifest,indent=2))
