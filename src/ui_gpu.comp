@@ -1,0 +1,85 @@
+#version 450
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+// Tile lists preserve painter order. One invocation owns each output pixel.
+layout(local_size_x=8,local_size_y=8) in;
+struct Command { uvec4 tag; vec4 bounds; vec4 aux; vec4 edge[4]; vec4 plane[3]; };
+layout(set=0,binding=0,std430) readonly buffer Commands { Command cmds[]; };
+layout(set=0,binding=1,std430) readonly buffer Bins { uint bins[]; };
+layout(set=0,binding=2,std430) readonly buffer Textures { uint texels[]; };
+layout(set=0,binding=3,std430) writeonly buffer Output { uint pixels[]; };
+layout(push_constant) uniform Params { vec4 camera; vec4 finish; } p;
+uvec4 unpack(uint v){return uvec4((v>>16)&255u,(v>>8)&255u,v&255u,v>>24);}
+uint pack(uvec4 v){return (v.r<<16)|(v.g<<8)|v.b|0xff000000u;}
+uvec3 blend(uvec3 dst,uvec3 src,uint a,uint denominator,uint rounding){return (src*a+dst*(denominator-a)+rounding)/denominator;}
+uvec4 sample_image(uint offset,uint w,uint h,vec2 uv,bool linear){
+ vec2 pos=clamp(uv,vec2(0),vec2(1))*vec2(w-1u,h-1u);uvec2 a=uvec2(pos);
+ if(!linear)return unpack(texels[offset+a.y*w+a.x]);
+ uvec2 b=min(a+1u,uvec2(w-1u,h-1u));uvec2 f=uvec2((pos-vec2(a))*256.0);
+ uvec4 top=unpack(texels[offset+a.y*w+a.x])*(256u-f.x)+unpack(texels[offset+a.y*w+b.x])*f.x;
+ uvec4 bot=unpack(texels[offset+b.y*w+a.x])*(256u-f.x)+unpack(texels[offset+b.y*w+b.x])*f.x;
+ return (top*(256u-f.y)+bot*f.y+32768u)>>16;
+}
+void main(){
+ uvec2 output_xy=gl_GlobalInvocationID.xy;if(output_xy.x>=1280u||output_xy.y>=720u)return;
+ ivec2 xy=ivec2(output_xy);
+ if(p.camera.z>1.0)xy=ivec2(clamp(p.camera.xy+(vec2(xy)+.5-vec2(640,360))/p.camera.z,vec2(0),vec2(1279,719)));
+ vec2 q=vec2(xy)+.5;uint tile=uint(xy.y/16)*40u+uint(xy.x/32);
+ uint start=bins[tile*2u],count=bins[tile*2u+1u];uvec3 color=uvec3(0),scene=uvec3(0);
+ for(uint j=0u;j<count;j++){
+  Command c=cmds[bins[start+j]];
+  if(c.tag.x==6u){scene=color;continue;}
+  if(c.tag.x==7u){color=blend(color,scene,c.tag.y,255u,127u);continue;}
+  if(q.x<c.bounds.x||q.y<c.bounds.y||q.x>=c.bounds.z||q.y>=c.bounds.w)continue;
+  uvec4 src=unpack(c.tag.y);uint alpha=src.a,denom=255u,rounding=127u;
+  if(c.tag.x==0u){
+   // Rounded box, including a one-pixel antialiased outer edge.
+   vec2 center=(c.bounds.xy+c.bounds.zw)*.5;
+   vec2 d=abs(q-center)-((c.bounds.zw-c.bounds.xy)*.5-c.aux.x);
+   float dist=length(max(d,0.0))+min(max(d.x,d.y),0.0)-c.aux.x;
+   if(dist>.5)continue;
+   if(c.aux.y>0.0&&dist>-c.aux.y)src=unpack(c.tag.z);
+   alpha=uint(float(src.a)*clamp(.5-dist,0.0,1.0));
+  }else if(c.tag.x==1u){
+   // Cached immutable images (logo, console) or monochrome glyph masks.
+   uvec2 size=uvec2(c.aux.xy),extent=uvec2(c.bounds.zw-c.bounds.xy);
+   uvec2 pos=min((uvec2(xy-ivec2(c.bounds.xy))*size)/max(extent,uvec2(1)),size-1u);
+   uvec4 image=unpack(texels[c.tag.z+pos.y*uint(c.aux.x)+pos.x]);
+   if((c.tag.w&1u)!=0u){alpha=image.a;denom=uint(c.aux.z);rounding=0u;}
+   else {src=image;alpha=src.a;}
+  }else if(c.tag.x==2u){
+   // Perspective-correct, edge-antialiased cartridge quad.
+   float values[4];bool outside=false,full=true;
+   for(int k=0;k<4;k++){values[k]=dot(c.edge[k].xyz,vec3(q,1));outside=outside||values[k]<-c.edge[k].w;full=full&&values[k]>=c.edge[k].w;}
+   if(outside)continue;uint samples=4u;vec2 correction=vec2(0);
+   if(!full){samples=0u;for(int k=0;k<4;k++){
+    vec2 delta=vec2((k&1)!=0?.25:-.25,(k&2)!=0?.25:-.25);bool inside=true;
+    for(int e=0;e<4;e++)inside=inside&&values[e]+dot(c.edge[e].xy,delta)>=0.0;
+    if(inside){samples++;correction+=delta;}
+   }if(samples==0u)continue;correction/=float(samples);}
+   if((c.tag.w&1u)!=0u){
+    vec3 at=vec3(q+correction,1);float iz=dot(c.plane[2].xyz,at);if(iz<=0)continue;
+    src=sample_image(c.tag.z,uint(c.plane[0].w),uint(c.plane[1].w),vec2(dot(c.plane[0].xyz,at),dot(c.plane[1].xyz,at))/iz,true);
+   }
+   src.rgb=uvec3(min(vec3(255),vec3(src.rgb)*c.aux.x));
+   float opacity=c.aux.y;
+   if((c.tag.w&2u)!=0u){float d=float(xy.y)-c.aux.z;if(d<0.0||d>=c.aux.w)continue;float f=1.0-d/c.aux.w;opacity*=f*f;}
+   alpha=uint(clamp(opacity*float(samples)*.25*float(src.a),0,255));
+  }else if(c.tag.x==3u){
+   uint row=uint(xy.y-int(c.bounds.y));uint offset=c.tag.z+row*4u;
+   vec4 span=vec4(uintBitsToFloat(texels[offset]),uintBitsToFloat(texels[offset+1u]),uintBitsToFloat(texels[offset+2u]),uintBitsToFloat(texels[offset+3u]));
+   float coverage=(clamp(span.y-float(xy.x),0,1)-clamp(span.x-float(xy.x),0,1)+clamp(span.w-float(xy.x),0,1)-clamp(span.z-float(xy.x),0,1))*.5;
+   float opacity=c.aux.y;if((c.tag.w&2u)!=0u){float f=1.0-(float(xy.y)-c.aux.z)/92.0;opacity*=max(f,0)*max(f,0);}
+   alpha=uint(clamp(coverage*opacity*255.0,0,255));
+  }else if(c.tag.x==4u){
+   float floor_y=c.aux.x;vec3 base;
+   if(float(xy.y)<floor_y){float t=float(xy.y)/floor_y;base=vec3(18,21,25)+t*vec3(6,6,8);}
+   else {float t=(float(xy.y)-floor_y)/(720.0-floor_y);base=vec3(14,17,21)-t*vec3(4,5,6);}
+   color=uvec3(base);float dx=float(xy.x)-640.0,dy=float(xy.y)-265.0,d2=dx*dx+dy*dy*2;
+   if(xy.y>=110&&float(xy.y)<floor_y&&xy.x>=360&&xy.x<920&&d2<78400.0)color=blend(color,src.rgb,uint((1.0-d2/78400.0)*34.0),255u,127u);
+   continue;
+  }
+  color=blend(color,src.rgb,min(alpha,denom),denom,rounding);
+ }
+ color=blend(color,uvec3(0),uint(p.finish.x),255u,127u);
+ pixels[output_xy.y*1280u+output_xy.x]=pack(uvec4(color,255));
+}

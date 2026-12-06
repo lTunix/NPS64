@@ -39,6 +39,7 @@ void covers_request(const Game *g){(void)g;}
 void covers_draw(const Game *g,int x,int y,int w,int h){(void)g;(void)x;(void)y;(void)w;(void)h;}
 const uint32_t *covers_acquire(const Game *g,int *w,int *h,void **handle){(void)g;if(w)*w=0;if(h)*h=0;if(handle)*handle=NULL;return NULL;}
 void covers_release(void *handle){(void)handle;}
+uint64_t covers_generation(void *handle){(void)handle;return 0;}
 void covers_status(char *s,size_t n){snprintf(s,n,"Caratulas locales");}
 bool platform_init(void){return true;}void platform_shutdown(void){}
 uint32_t *platform_framebuffer(void){return fb;}

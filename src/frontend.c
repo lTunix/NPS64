@@ -4,6 +4,7 @@
 #include "rom_render_policy.h"
 /* NPS64 PS4 frontend. SPDX-License-Identifier: GPL-2.0-or-later */
 #include "platform.h"
+#include "ui_gpu.h"
 #include "storage.h"
 #include "i18n.h"
 #include "save_cache.h"
@@ -793,7 +794,8 @@ static void cheats_input(unsigned pressed){
         }
     }
 }
-static bool start_game(void) {
+static bool start_game_impl(void) {
+    nps64_ui_suspend();
 #ifdef NPS64_GPU_GAME_TEST
     if(setenv("NPS64_PIPELINE_CACHE_DIR",DATA_ROOT "/pipeline-cache",1))return false;
 #ifndef NPS64_PUBLIC_RELEASE
@@ -895,6 +897,11 @@ static bool start_game(void) {
 #endif
     notify(bad_save?nps64_tr("Partida no cargada; original conservado. Revisa el registro"):nps64_tr("L3 + R3: pausa / estados / volver a biblioteca")); return true;
 }
+static bool start_game(void){
+    bool ok=start_game_impl();
+    if(!ok)nps64_ui_resume();
+    return ok;
+}
 static void request_game_start(void){
 #ifdef NPS64_HD_UI
     if(!game_count||launch_pending)return;
@@ -922,6 +929,7 @@ static void stop_game(void) {
 #endif
     platform_rumble_clear();
     cheat_screen=false;if(nps64_cheat_button)nps64_cheat_button(0);
+    nps64_ui_resume();
     bool saved=save_ram(); retro_unload_game(); nps64_gpu_destroy_context(); retro_deinit(); nps64_gpu_close();use_gpu=false; running=false; paused=false; native_borrowed=NULL;native_width=native_height=0;platform_audio_clear();
 #ifdef NPS64_GPU_PRESENT_TEST
     gpu_prepared=gpu_fresh=false;
@@ -999,10 +1007,16 @@ static void menu_draw(void) {
         return;
     }
 #endif
+#ifdef NPS64_HD_UI
+    if(input_test){
+#endif
     rect(0,0,SCREEN_W,SCREEN_H,0xff101e30);
     rect(0,0,SCREEN_W,5,accent[theme]);
     platform_text(64,40,"NPS64 by lTunix",accent[theme],4);
     platform_text(64,115,nps64_tr("BIBLIOTECA     |     NINTENDO 64     |     PS4"),0xffadbcd2,2);
+#ifdef NPS64_HD_UI
+    }
+#endif
     if(input_test) {
         platform_text(64,190,nps64_tr("PRUEBA DEL MANDO - acciones de biblioteca suspendidas"),accent[theme],2);
         platform_text(64,245,nps64_tr("X: jugar | Cuadrado: buscar ROMs | Circulo: volver"),0xffeeeeee,2);
@@ -1134,21 +1148,21 @@ int main(void) {
     nps64_log("NPS64 by lTunix " NPS64_VERSION "; Vulkan; synchronous FullSync; audio recovery; no session cap\n");
 #elif defined(NPS64_GPU_GAME_TEST)
     nps64_log_init(DATA_ROOT "/vulkan-game-test.log");
-    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.66.log");
-    nps64_log("NPS64 Vulkan Game Test 00.66; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
+    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.73.log");
+    nps64_log("NPS64 Vulkan Game Test 00.73; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
 #else
     nps64_log_init(DATA_ROOT "/nps64.log");
 #endif
 #if defined(NPS64_GPU_GAME_TEST)
     nps64_log("[gpu] physical compute probes passed; game workloads still experimental\n");
 #elif defined(NPS64_HLE_GAME)
-    nps64_log("NPS64 00.66 Ari64 / Angrylion + Vulkan game geometry sequence\n");
+    nps64_log("NPS64 00.73 Ari64 / Angrylion + Vulkan game geometry sequence\n");
 #elif defined(NPS64_GPU_EXPERIMENTAL)
-    nps64_log("NPS64 00.66 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
+    nps64_log("NPS64 00.73 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
 #elif defined(NPS64_GPU) && defined(__ORBIS__)
-    nps64_log("NPS64 00.66 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
+    nps64_log("NPS64 00.73 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
 #elif defined(NPS64_GPU)
-    nps64_log("NPS64 00.66 core 890323d Ari64 / Vulkan + Angrylion\n");
+    nps64_log("NPS64 00.73 core 890323d Ari64 / Vulkan + Angrylion\n");
 #else
 #ifdef NPS64_CPU_RDP_PGO
     nps64_log("NPS64 by lTunix " NPS64_VERSION " CPU ONLY core 890323d Ari64 / Angrylion PGO\n");
@@ -1526,6 +1540,7 @@ present_frame:
 #if defined(NPS64_FRAME_CAPTURE_TEST) && !defined(__ORBIS__)
         nps64_frame_capture_after(platform_framebuffer());
 #endif
+        if(!nps64_ui_present()){notify(nps64_tr("Error presentando imagen"));break;}
         if(!platform_present()) { notify(nps64_tr("Error presentando imagen")); break; }
         double presented_at=platform_time();
         if(measuring_game){

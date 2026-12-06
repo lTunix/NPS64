@@ -2,12 +2,13 @@
 #ifndef NPS64_CARTRIDGE3D_H
 #define NPS64_CARTRIDGE3D_H
 #include "platform.h"
+#include "ui_gpu.h"
 #include "cartridge_profile.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
-typedef struct { float sx,sy,inv_z,u,v; } Nps64ProjVtx;
+typedef Nps64UiVertex Nps64ProjVtx;
 static inline uint32_t nps64_c3d_shade(uint32_t c,float l){
     if(l==1.0f)return c;
     l=fmaxf(0,fminf(l,1.35f));uint32_t out=c&0xff000000u;
@@ -37,6 +38,7 @@ static inline uint32_t nps64_c3d_sample(const uint32_t *tex,int w,int h,float u,
 /* Four coverage samples only along the outer quad edges. The internal
  * triangulation diagonal is never blended twice, avoiding dark seams. */
 static void nps64_c3d_quad(uint32_t *fb,const Nps64ProjVtx v[4],uint32_t color,float lit,const uint32_t *tex,int tw,int th,bool mirror,float floor_y,float fade_px,float opacity){
+    if(nps64_ui_active()){nps64_ui_quad(v,color,lit,tex,tw,th,mirror,floor_y,fade_px,opacity);return;}
     float minx=v[0].sx,maxx=minx,miny=v[0].sy,maxy=miny;
     for(int i=1;i<4;i++){minx=fminf(minx,v[i].sx);maxx=fmaxf(maxx,v[i].sx);miny=fminf(miny,v[i].sy);maxy=fmaxf(maxy,v[i].sy);}
     int x0=(int)fmaxf(0,floorf(minx)),x1=(int)fminf(SCREEN_W-1,ceilf(maxx));
@@ -91,6 +93,7 @@ static void nps64_c3d_quad(uint32_t *fb,const Nps64ProjVtx v[4],uint32_t color,f
 /* Convex shell silhouette: sub-row integration gives smooth curved outlines
  * without rendering the source model's 64k printing triangles. */
 static void nps64_c3d_polygon(uint32_t *fb,const Nps64ProjVtx *v,int n,uint32_t color,bool mirror,float floor_y,float opacity){
+    if(nps64_ui_active()){nps64_ui_polygon(v,n,color,mirror,floor_y,opacity);return;}
     float lo=v[0].sy,hi=lo;for(int i=1;i<n;i++){lo=fminf(lo,v[i].sy);hi=fmaxf(hi,v[i].sy);}
     int y0=(int)fmaxf(mirror?floor_y:0,floorf(lo)),y1=(int)fminf(mirror?fminf(SCREEN_H-1,ceilf(floor_y+92)-1):SCREEN_H-1,ceilf(hi));
     for(int y=y0;y<=y1;y++){

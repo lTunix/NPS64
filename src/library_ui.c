@@ -38,16 +38,19 @@ static void title(const char *name,char out[256]) {
     if(!strncmp(out,prefix,n)){char short_title[256];snprintf(short_title,sizeof(short_title),"Zelda: %s",out+n);snprintf(out,256,"%s",short_title);}
 }
 static void box(int x,int y,int w,int h,uint32_t color){
+    if(nps64_ui_active()){nps64_ui_rect(x,y,w,h,color,255,0,0,0);return;}
     uint32_t *p=platform_framebuffer();
     int x0=x<0?0:x, y0=y<0?0:y, x1=x+w>SCREEN_W?SCREEN_W:x+w, y1=y+h>SCREEN_H?SCREEN_H:y+h;
     for(int j=y0;j<y1;j++)for(int i=x0;i<x1;i++)p[j*SCREEN_W+i]=color;
 }
 static void box_alpha(int x,int y,int w,int h,uint32_t color,unsigned alpha){
+    if(nps64_ui_active()){nps64_ui_rect(x,y,w,h,color,alpha,0,0,0);return;}
     uint32_t *p=platform_framebuffer();
     int x0=x<0?0:x, y0=y<0?0:y, x1=x+w>SCREEN_W?SCREEN_W:x+w, y1=y+h>SCREEN_H?SCREEN_H:y+h;
     for(int j=y0;j<y1;j++)for(int i=x0;i<x1;i++)p[j*SCREEN_W+i]=nps64_c3d_blend(p[j*SCREEN_W+i],color,alpha);
 }
 static void rounded_box(int x,int y,int w,int h,int r,uint32_t fill,uint32_t border,int bw){
+    if(nps64_ui_active()){nps64_ui_rect(x,y,w,h,fill,255,r,border,bw);return;}
     uint32_t *p=platform_framebuffer();
     int x0=x<0?0:x, y0=y<0?0:y, x1=x+w>SCREEN_W?SCREEN_W:x+w, y1=y+h>SCREEN_H?SCREEN_H:y+h;
     float hw=w*0.5f, hh=h*0.5f, cx=x+hw, cy=y+hh, rad=(float)r;
@@ -81,6 +84,7 @@ static void text(int x,int y,const char *str,unsigned size,uint32_t color,int li
         unsigned c=nps64_utf8_next(&s);
         const unsigned char *g=nps64_font_glyph(font,c,size);
         int advance=g[0];if(x+advance>start+limit)break;
+        if(nps64_ui_active()){nps64_ui_mask(x,y,g+1,48,56,48,255,color);x+=advance;continue;}
         for(int j=0;j<56;j++)for(int i=0;i<48;i++){
             unsigned a=g[1+j*48+i];if(!a||x+i<0||x+i>=SCREEN_W||y+j<0||y+j>=SCREEN_H)continue;
             uint32_t old=p[(y+j)*SCREEN_W+x+i],result=0xff000000;
@@ -98,6 +102,7 @@ static void text_centered(int cx,int y,const char *str,unsigned size,uint32_t co
 
 /* Original N64 emblem from icon.jpeg, alpha-blended cleanly without square edges. */
 static void draw_n64_emblem(int cx,int cy,int dst_size){
+    if(nps64_ui_active()){nps64_ui_image(cx-dst_size/2,cy-dst_size/2,dst_size,dst_size,nps64_logo_argb,NPS64_LOGO_W,NPS64_LOGO_H,false);return;}
     uint32_t *fb=platform_framebuffer();
     int x0=cx-dst_size/2, y0=cy-dst_size/2;
     for(int j=0;j<dst_size;j++){
@@ -149,12 +154,14 @@ static int button_icon(int x,int y,ButtonIcon key,uint32_t color) {
         }
         masks[key][py*104+px]=(unsigned char)coverage;
         }
+        if(nps64_ui_active())continue;
         if(!coverage||x+px<0||x+px>=SCREEN_W||y+py<0||y+py>=SCREEN_H)continue;
         uint32_t *pixel=&fb[(y+py)*SCREEN_W+x+px],old=*pixel,result=0xff000000;
         for(unsigned shift=0;shift<24;shift+=8)result|=(((color>>shift&255)*coverage+(old>>shift&255)*(16-coverage))/16)<<shift;
         *pixel=result;
     }
     ready[key]=true;
+    if(nps64_ui_active())nps64_ui_mask(x,y,masks[key],width,height,104,16,color);
     if(shoulder) {
         static const char *names[]={"L1","R1","L2","R2","L3","R3","OPTIONS"};
         text(x+10,y+1,names[key-KEY_L1],0,color,key==KEY_OPTIONS?80:30);
@@ -167,6 +174,7 @@ static int hint(int x,int y,ButtonIcon key,const char *label,uint32_t color) {
 }
 
 static void draw_obsidian_stage(uint32_t accent,int floor_y){
+    if(nps64_ui_active()){nps64_ui_stage(accent,floor_y);box(0,0,SCREEN_W,3,accent);box_alpha(0,floor_y,SCREEN_W,1,0xff475569,110);return;}
     uint32_t *fb=platform_framebuffer();
     for(int y=0;y<SCREEN_H;y++){
         uint32_t row_col;
@@ -220,6 +228,7 @@ static void library_sidebar(bool settings,bool focus,unsigned selected,uint32_t 
 }
 
 void library_ui_settings(const char *heading,const char *subtitle,const char *const *labels,unsigned count,unsigned selected,bool focus,unsigned side,uint32_t accent,const char *message) {
+    nps64_ui_begin();
     box(0,0,SCREEN_W,SCREEN_H,0xff121519);box(0,0,SCREEN_W,3,accent);box(0,0,190,SCREEN_H,0xff161b22);
     library_sidebar(true,focus,side,accent);
     text(232,33,heading,2,0xfff3f6fb,1000);text(234,88,subtitle,0,0xff94a5bf,985);
@@ -262,6 +271,14 @@ static void library_header(size_t count,uint32_t accent,const char *updates){
 /* Zoom the scene with nearest sampling to preserve its pixel art material.
  * Clamp the moving viewport to the scene so no empty borders are introduced. */
 static void library_launch_finish(float seconds,float ui_fade){
+    if(nps64_ui_active()){
+        float camera=launch_ease((seconds-NPS64_LIBRARY_ZOOM_START)/1.55f),zoom=1+1.30f*camera;
+        float half_w=SCREEN_W*.5f/zoom,half_h=SCREEN_H*.5f/zoom;
+        float cx=SCREEN_W*.5f+(NPS64_CONSOLE_X-SCREEN_W*.5f)*camera;
+        float cy=SCREEN_H*.5f+(NPS64_CONSOLE_Y-20-SCREEN_H*.5f)*camera;
+        cx=fmaxf(half_w,fminf(SCREEN_W-half_w,cx));cy=fmaxf(half_h,fminf(SCREEN_H-half_h,cy));
+        nps64_ui_finish(ui_fade,cx,cy,zoom,launch_ease((seconds-NPS64_LIBRARY_FADE_START)/.75f));return;
+    }
     uint32_t *fb=platform_framebuffer();
     if(launch_scene&&ui_fade>0){
         unsigned alpha=(unsigned)(ui_fade*255);
@@ -287,6 +304,7 @@ static void library_launch_finish(float seconds,float ui_fade){
 }
 
 void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t accent,const char *message,const char *updates,bool sidebar_focus,unsigned sidebar_selected) {
+    nps64_ui_begin();
     (void)sidebar_focus;(void)sidebar_selected;
     const int floor_y=424;
     float seconds=launch_progress<0?-1:(float)(launch_progress*NPS64_LIBRARY_LAUNCH_SECONDS);
@@ -324,9 +342,12 @@ void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t acc
                 if(opacity<=0)continue;
                 int cw=0,ch=0;void *handle=NULL;
                 const uint32_t *cover=covers_acquire(&games[idx],&cw,&ch,&handle);
+#ifdef NPS64_VULKAN_UI
+                nps64_ui_cover_generation(covers_generation(handle));
+#endif
                 nps64_c3d_draw_cartridge(platform_framebuffer(),cx,cy,scale,yaw,pitch,
                     nps64_c3d_shell_color(games[idx].name),accent,cover,cw,ch,mirror,(float)floor_y,opacity);
-                covers_release(handle);
+                nps64_ui_cover_generation(0);covers_release(handle);
             }
         }
 
@@ -342,14 +363,18 @@ void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t acc
             float scale=s0+(100-s0)*move;
             int cw=0,ch=0;void *handle=NULL;
             const uint32_t *cover=covers_acquire(&games[selected],&cw,&ch,&handle);
+#ifdef NPS64_VULKAN_UI
+            nps64_ui_cover_generation(covers_generation(handle));
+#endif
             nps64_c3d_draw_cartridge(platform_framebuffer(),cx,cy,scale,(-.22f+pull*.06f)+(NPS64_CONSOLE_YAW-(-.22f+pull*.06f))*move,(1.06f-pull*.88f)+(NPS64_CONSOLE_PITCH-(1.06f-pull*.88f))*move,
                 nps64_c3d_shell_color(games[selected].name),accent,cover,cw,ch,false,(float)floor_y,1);
-            covers_release(handle);
+            nps64_ui_cover_generation(0);covers_release(handle);
             if(insert>0)nps64_console_draw(platform_framebuffer(),true);
         }
 
         if(ui_fade>=1){library_launch_finish(seconds,0);return;}
-        if(launch_scene&&ui_fade>0)memcpy(launch_scene,platform_framebuffer(),SCREEN_W*SCREEN_H*sizeof(*launch_scene));
+        if(nps64_ui_active())nps64_ui_snapshot();
+        else if(launch_scene&&ui_fade>0)memcpy(launch_scene,platform_framebuffer(),SCREEN_W*SCREEN_H*sizeof(*launch_scene));
         library_header(count,accent,updates);
 
         /* Active game title + metadata */
@@ -456,7 +481,7 @@ void library_ui_modal(const Nps64UpdaterInfo *info,uint32_t accent){
     }
 }
 
-void library_ui_shutdown(void){library_ui_launch(-1);nps64_console_clear();covers_shutdown();free(font);font=NULL;}
+void library_ui_shutdown(void){nps64_ui_close();library_ui_launch(-1);nps64_console_clear();covers_shutdown();free(font);font=NULL;}
 
 void library_ui_pause(const char *const *labels,unsigned count,unsigned selected,unsigned slot,uint32_t accent,const char *message,const char *updates) {
     rounded_box(282,80,716,568,12,0xff121519,0xff2b3646,2);
@@ -474,6 +499,7 @@ void library_ui_pause(const char *const *labels,unsigned count,unsigned selected
 }
 
 void library_ui_cheats(const char *game,const char *const *rows,unsigned count,unsigned selected,unsigned first,unsigned total,uint32_t accent,const char *message){
+    nps64_ui_begin();
     library_ui_settings(nps64_tr("Trucos"),game,rows,count,selected,false,1,accent,message);
     char page[64];snprintf(page,sizeof page,"%u-%u / %u",total?first+1:0,total?first+count:0,total);text(1040,91,page,0,0xff94a5bf,190);
     box(190,570,1090,72,0xff121519);

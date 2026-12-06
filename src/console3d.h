@@ -82,6 +82,7 @@ static bool nps64_console_prepare(void){
 static void nps64_console_draw(uint32_t *fb,bool foreground){
     if(!nps64_console_tried){nps64_console_tried=true;if(!nps64_console_prepare())return;}
     const uint32_t *layer=nps64_console_layers[foreground?1:0];if(!layer)return;
+    if(nps64_ui_active()){nps64_ui_image(nps64_console_left,nps64_console_top,nps64_console_width,nps64_console_height,layer,nps64_console_width,nps64_console_height,false);return;}
     for(int y=0;y<nps64_console_height;y++)for(int x=0;x<nps64_console_width;x++){
         uint32_t c=layer[y*nps64_console_width+x];unsigned alpha=c>>24;if(!alpha)continue;
         uint32_t *dst=&fb[(y+nps64_console_top)*SCREEN_W+x+nps64_console_left];

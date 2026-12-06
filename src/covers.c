@@ -28,10 +28,11 @@
 #endif
 #define LIMIT (2*1024*1024)
 typedef struct {uint32_t *pixels;int w,h,target_w,target_h;} View;
-typedef struct {unsigned references;uint32_t *pixels;int w,h;View views[2];} CoverImage;
+typedef struct {unsigned references;uint64_t generation;uint32_t *pixels;int w,h;View views[2];} CoverImage;
 typedef struct {char name[256];CoverImage *image;uint64_t token,stamp;bool attempted;} Slot;
 typedef struct {char name[256];uint64_t token;unsigned epoch;} Job;
 static CoverImage *fallback;
+static uint64_t image_generation;
 static Slot slots[8];static Job queue[8],downloads[8];static unsigned count,download_count,epoch;
 static uint64_t clock_id,next_token;
 static char misses[128][17];static unsigned miss_count,miss_next;
@@ -75,6 +76,7 @@ static uint32_t sample(const CoverImage *image,int i,int j,int dw,int dh){
 static CoverImage *image_decode(const unsigned char *data,int bytes){
     int w=0,h=0;uint32_t *pixels=decode(data,bytes,&w,&h);if(!pixels)return NULL;
     CoverImage *image=calloc(1,sizeof(*image));if(!image){free(pixels);return NULL;}
+    image->generation=__atomic_add_fetch(&image_generation,1,__ATOMIC_RELAXED);
     image->references=1;image->pixels=pixels;image->w=w;image->h=h;
     const int widths[]={396,78},heights[]={314,54};
     for(unsigned v=0;v<2;v++){
@@ -209,6 +211,7 @@ const uint32_t *covers_acquire(const Game *game,int *w,int *h,void **handle){
     if(w)*w=image->w;if(h)*h=image->h;if(handle)*handle=image;
     return image->pixels;
 }
+uint64_t covers_generation(void *handle){return handle?((CoverImage*)handle)->generation:0;}
 void covers_release(void *handle){image_release((CoverImage*)handle);}
 void covers_shutdown(void){
     pthread_mutex_lock(&mutex);stop=true;pthread_cond_broadcast(&ready);pthread_cond_broadcast(&network_ready);pthread_mutex_unlock(&mutex);
