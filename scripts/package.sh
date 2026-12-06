@@ -25,7 +25,7 @@ python3 scripts/compile_cheat_database.py assets/mupencheat.txt "$stage/cheats.d
 head -n 39 assets/mupencheat.txt > "$stage/CHEAT-NOTICE.txt"
 cp LICENSE "$stage/LICENSE.txt"
 cp docs/CREDITS.md "$stage/CREDITS.txt"
-cp /usr/share/doc/fonts-dejavu-core/copyright "$stage/FONT-LICENSE.txt"
+cp assets/FONT-LICENSE.txt "$stage/FONT-LICENSE.txt"
 mkdir -p "$stage/sce_module" "$stage/sce_sys/about"
 # Public OpenOrbis runtime placeholders, also packaged by DolphinPS4.
 cp "$sdk/samples/piglet/sce_module/libc.prx" "$stage/sce_module/"

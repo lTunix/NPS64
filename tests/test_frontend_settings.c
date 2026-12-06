@@ -93,7 +93,14 @@ void platform_poll(Input p[4]){
  case 42:assert(settings_page==1&&!sidebar_focus);break;
  case 44:break;
  case 46:assert(settings_page==1&&!sidebar_focus);assert(preferences.language==NPS64_LANG_ENGLISH);settings_row=8;p[0].buttons=BTN_CONFIRM;break;
- case 48:assert(preferences.language==NPS64_LANG_SPANISH);assert(!strcmp(nps64_tr("Configuracion"),"Configuracion"));screenshot("build/settings-spanish.ppm");{Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.language==NPS64_LANG_SPANISH);}p[0].buttons=BTN_CONFIRM;break;
+ case 48:
+  for(unsigned lang=0;lang<NPS64_LANGUAGE_COUNT;lang++){
+   preferences.language=lang;nps64_language_set(lang);config_save();menu_draw();
+   char image[80];snprintf(image,sizeof image,"build/settings-language-%u.ppm",lang);screenshot(image);
+   Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.language==lang);
+  }
+  preferences.language=NPS64_LANG_SPANISH;nps64_language_set(preferences.language);config_save();
+  assert(preferences.language==NPS64_LANG_SPANISH);assert(!strcmp(nps64_tr("Configuracion"),"Configuracion"));screenshot("build/settings-spanish.ppm");{Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.language==NPS64_LANG_SPANISH);}p[0].buttons=BTN_LEFT;break;
  case 50:assert(preferences.language==NPS64_LANG_ENGLISH);assert(!strcmp(nps64_tr("Configuracion"),"Settings"));screenshot("build/settings-english.ppm");settings_page=2;settings_row=7;p[0].buttons=BTN_CONFIRM;break;
  case 52:assert(cheat_screen&&game_cheats.count==3);screenshot("build/cheats-library.ppm");p[0].buttons=BTN_CONFIRM;break;
  case 54:assert(game_cheats.items[0].enabled);p[0].buttons=BTN_DOWN;break;
@@ -162,5 +169,5 @@ int main(void){
  aspect_change(false);assert(aspect_mode==NPS64_ASPECT_NATIVE&&!widescreen);
  puts("PASS frontend live aspect: three modes, reverse cycling, per-ROM persistence, no slot change or visible cheat entry, unsupported profile skipped");
  puts("PASS launch animation: cancellation, input freeze, delayed ROM load, black loading present and return to library");
- puts("PASS frontend: sidebar, English default, live English/Spanish switch and persistence, cheat library/pause toggles and persistence, variant exclusion, general HUD, per-game isolation, launch and pause");return 0;
+ puts("PASS frontend: sidebar, English default, six locale rendering and persistence, live bidirectional language switch, cheat library/pause toggles and persistence, variant exclusion, general HUD, per-game isolation, launch and pause");return 0;
 }

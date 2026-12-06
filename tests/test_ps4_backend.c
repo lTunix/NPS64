@@ -249,6 +249,12 @@ int main(void) {
     canvas[0]=0xff123456;
     assert(((uint32_t*)scanout[0])[0]==0); /* drawing must not touch WC memory */
     platform_text(0,0,"X",0xffabcdef,2);
+#ifdef NPS64_UNICODE_FONT_TEST
+    memset(canvas,0,SCREEN_W*SCREEN_H*4);
+    platform_text(0,0,"日本語 Français Português",0xffffffff,1);
+    unsigned marked=0;for(unsigned y=0;y<16;y++)for(unsigned x=0;x<42;x++)if(canvas[y*SCREEN_W+x])marked++;
+    assert(marked>50); /* Japanese bitmap glyphs reach the actual PS4 backend. */
+#endif
     assert(platform_present());
     assert(((uint32_t*)scanout[0])[0]==canvas[0] && submitted==1);
     assert(!memcmp(scanout[0],canvas,SCREEN_W*SCREEN_H*4));

@@ -4,6 +4,7 @@
 #include "console3d.h"
 #include "nps64_logo.h"
 #include "i18n.h"
+#include "ui_font.h"
 #include "platform.h"
 #include "covers.h"
 #include "cover_match.h"
@@ -36,7 +37,6 @@ static void title(const char *name,char out[256]) {
     const char *prefix="The Legend of Zelda - ";size_t n=strlen(prefix);
     if(!strncmp(out,prefix,n)){char short_title[256];snprintf(short_title,sizeof(short_title),"Zelda: %s",out+n);snprintf(out,256,"%s",short_title);}
 }
-#define GLYPH (48*56+1)
 static void box(int x,int y,int w,int h,uint32_t color){
     uint32_t *p=platform_framebuffer();
     int x0=x<0?0:x, y0=y<0?0:y, x1=x+w>SCREEN_W?SCREEN_W:x+w, y1=y+h>SCREEN_H?SCREEN_H:y+h;
@@ -68,18 +68,18 @@ static void rounded_box(int x,int y,int w,int h,int r,uint32_t fill,uint32_t bor
 }
 static int text_width(const char *str,unsigned size){
     int w=0;
-    for(const unsigned char *s=(const unsigned char*)str;*s;s++){
-        unsigned c=*s>=32&&*s<128?*s:'?';
-        w+=font?font[4+(size*96+c-32)*GLYPH]:(size>1?16:8);
+    for(const char *s=str;*s;){
+        unsigned c=nps64_utf8_next(&s);
+        w+=font?nps64_font_glyph(font,c,size)[0]:(size>1?16:8);
     }
     return w;
 }
 static void text(int x,int y,const char *str,unsigned size,uint32_t color,int limit) {
     if(!font){platform_text(x,y,str,color,size>1?2:1);return;}
     uint32_t *p=platform_framebuffer();int start=x;
-    for(const unsigned char *s=(const unsigned char*)str;*s;s++){
-        unsigned c=*s>=32&&*s<128?*s:'?';
-        const unsigned char *g=font+4+(size*96+c-32)*GLYPH;
+    for(const char *s=str;*s;){
+        unsigned c=nps64_utf8_next(&s);
+        const unsigned char *g=nps64_font_glyph(font,c,size);
         int advance=g[0];if(x+advance>start+limit)break;
         for(int j=0;j<56;j++)for(int i=0;i<48;i++){
             unsigned a=g[1+j*48+i];if(!a||x+i<0||x+i>=SCREEN_W||y+j<0||y+j>=SCREEN_H)continue;
@@ -201,8 +201,7 @@ static void draw_obsidian_stage(uint32_t accent,int floor_y){
 }
 
 void library_ui_init(void){
-    FILE *f=fopen(NPS64_ASSET_ROOT "/ui-font.bin","rb");
-    if(f){size_t bytes=4+4*96*GLYPH;font=malloc(bytes);if(font&&(fread(font,1,bytes,f)!=bytes||memcmp(font,"UIF1",4))){free(font);font=NULL;}fclose(f);}
+    font=nps64_font_load(NPS64_ASSET_ROOT "/ui-font.bin");
     covers_init();
 }
 
@@ -216,7 +215,8 @@ static void library_sidebar(bool settings,bool focus,unsigned selected,uint32_t 
         text(32,y+8,labels[i],0,active?0xffffffff:0xff94a5bf,145);
     }
     text(31,297,"NINTENDO 64",0,0xff94a5bf,150);
-    text(31,642,"Version " NPS64_UI_VERSION,0,0xff94a5bf,155);
+    char version[64];snprintf(version,sizeof version,nps64_tr("Version %s"),NPS64_UI_VERSION);
+    text(31,642,version,0,0xff94a5bf,155);
 }
 
 void library_ui_settings(const char *heading,const char *subtitle,const char *const *labels,unsigned count,unsigned selected,bool focus,unsigned side,uint32_t accent,const char *message) {
@@ -360,7 +360,7 @@ void library_ui_draw(const Game *games,size_t count,size_t selected,uint32_t acc
         char meta[128];snprintf(meta,sizeof(meta),"Nintendo 64   |   %s   |   %zu / %zu",region,selected+1,count);
         text_centered(640,516,meta,0,0xff94a3b8,600);
 
-        /* 3 rounded color-bordered action cards directly inspired by icon.jpeg (auto-sized so Spanish/English never clips) */
+        /* 3 rounded color-bordered action cards directly inspired by icon.jpeg (sized from the localized text width) */
         const uint32_t card_colors[3]={0xff3b82f6,0xff22c55e,0xff64748b};
         const ButtonIcon card_icons[3]={KEY_CROSS,KEY_R2,KEY_L2};
         const char *card_labels[3]={nps64_tr("Jugar ahora"),nps64_tr("Ajustes del juego"),nps64_tr("Configuracion")};

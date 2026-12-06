@@ -2,6 +2,7 @@
 #include "frame_capture.h"
 #endif
 #include "platform.h"
+#include "ui_font.h"
 #include "input_ps4.h"
 #include "log.h"
 #include "scanout_copy.h"
@@ -77,6 +78,7 @@ static void rumble_stop(unsigned port) {
 }
 void platform_rumble_clear(void) {for(unsigned i=0;i<4;i++) rumble_stop(i);}
 static unsigned char font[128*8*16];
+static unsigned char *unicode_font;
 static Nps64AudioQueue audio_queue;
 static int audio_stop,audio_failed,audio_priority_result,audio_output_error;
 static unsigned audio_blocks;
@@ -247,6 +249,10 @@ bool platform_init(void) {
     if(!f) goto fail;
     bool font_ok=fread(font,1,sizeof(font),f)==sizeof(font); fclose(f);
     if(!font_ok) goto fail;
+#ifndef UI_FONT_PATH
+#define UI_FONT_PATH "/app0/ui-font.bin"
+#endif
+    unicode_font=nps64_font_load(UI_FONT_PATH);
     BOOT("platform: font ready; AudioOut init begin");
     if(sceAudioOutInit()>=0) audio=sceAudioOutOpen(ORBIS_USER_SERVICE_USER_ID_SYSTEM,ORBIS_AUDIO_OUT_PORT_TYPE_MAIN,0,NPS64_AUDIO_BLOCK,48000,ORBIS_AUDIO_OUT_PARAM_FORMAT_S16_STEREO);
     RESULT("AudioOut open",audio);
@@ -445,14 +451,31 @@ void platform_sleep(double seconds) {
 }
 void platform_text(int x,int y,const char *text,uint32_t color,int scale) {
     uint32_t *fb=platform_framebuffer();
-    for(;*text;text++,x+=8*scale) {
-        unsigned c=(unsigned char)*text; if(c>127)c='?';
-        for(int gy=0;gy<16;gy++) for(int gx=0;gx<8;gx++) {
-            if(font[c*128+gy*8+gx]<80) continue;
-            for(int dy=0;dy<scale;dy++) for(int dx=0;dx<scale;dx++) {
-                int px=x+gx*scale+dx,py=y+gy*scale+dy;
-                if(px>=0 && py>=0 && px<SCREEN_W && py<SCREEN_H) fb[py*SCREEN_W+px]=color;
+    for(;*text;) {
+        unsigned c=nps64_utf8_next(&text);
+        const unsigned char *g=unicode_font?nps64_font_record(unicode_font,c)+4+4*NPS64_UI_GLYPH:NULL;
+        if(c<128||!g){
+            if(c>127)c='?';
+            for(int gy=0;gy<16;gy++)for(int gx=0;gx<8;gx++){
+                if(font[c*128+gy*8+gx]<80)continue;
+                for(int dy=0;dy<scale;dy++)for(int dx=0;dx<scale;dx++){
+                    int px=x+gx*scale+dx,py=y+gy*scale+dy;
+                    if(px>=0&&py>=0&&px<SCREEN_W&&py<SCREEN_H)fb[py*SCREEN_W+px]=color;
+                }
             }
+            x+=8*scale;
+        }else{
+            for(int gy=0;gy<16;gy++)for(int gx=0;gx<16;gx++){
+                unsigned alpha=g[1+gy*16+gx];if(!alpha)continue;
+                for(int dy=0;dy<scale;dy++)for(int dx=0;dx<scale;dx++){
+                    int px=x+gx*scale+dx,py=y+gy*scale+dy;
+                    if(px<0||py<0||px>=SCREEN_W||py>=SCREEN_H)continue;
+                    uint32_t old=fb[py*SCREEN_W+px],result=0xff000000;
+                    for(unsigned sh=0;sh<24;sh+=8)result|=((((color>>sh&255)*alpha+(old>>sh&255)*(255-alpha))/255)<<sh);
+                    fb[py*SCREEN_W+px]=result;
+                }
+            }
+            x+=g[0]*scale;
         }
     }
 }
@@ -461,6 +484,7 @@ void platform_shutdown(void) {
 #ifdef NPS64_GPU_PRESENT_TEST
     platform_gpu_scanout_unregister();
 #endif
+    free(unicode_font);unicode_font=NULL;
     free(canvas);canvas=NULL;
     for(int i=0;i<4;i++) if(handles[i]>=0) scePadClose(handles[i]);
     if(audio_thread_started) {

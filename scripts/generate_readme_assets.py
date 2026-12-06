@@ -11,16 +11,28 @@ buttons={
  'notes-en':('WHAT IS NEW','#a6a1ff',176),'notes-es':('NOVEDADES','#a6a1ff',176),
  'issue-en':('REPORT AN ISSUE','#70ddb0',212),'issue-es':('REPORTAR ERROR','#70ddb0',212),
  'donate-en':('DONATE · PAYPAL','#f4ce72',212),'donate-es':('DONAR · PAYPAL','#f4ce72',212),
- 'english':('ENGLISH','#68caff',132),'spanish':('ESPANOL','#a6a1ff',132),
+ 'english':('English','#68caff',132),'spanish':('Español','#a6a1ff',132),
+ 'japanese':('日本語','#68caff',132),'french':('Français','#a6a1ff',132),
+ 'german':('Deutsch','#70ddb0',132),'portuguese':('Português','#f4ce72',132),
 }
+translations={
+ 'ja':['最新PKGをダウンロード','リリースノート','問題を報告','PayPalで寄付'],
+ 'fr':['Télécharger le PKG','Notes de version','Signaler un problème','Soutenir via PayPal'],
+ 'de':['PKG herunterladen','Versionshinweise','Problem melden','Mit PayPal spenden'],
+ 'pt':['Baixar o PKG','Notas da versão','Relatar um problema','Doar com PayPal'],
+}
+for language,labels in translations.items():
+ for kind,label in zip(('download','notes','issue','donate'),labels):
+  _,color,width=buttons[kind+'-en']
+  buttons[kind+'-'+language]=(label,color,max(width,32+len(label)*9))
 for name,(label,color,width) in buttons.items():
  svg=f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="44" viewBox="0 0 {width} 44" role="img" aria-label="{escape(label)}">
 <title>{escape(label)}</title><rect x="1" y="1" width="{width-2}" height="42" rx="7" fill="#111c30" stroke="#30425e"/>
 <path d="M10 14h4v4h4v4h-4v4h-4z" fill="{color}"/><path d="M23 8h{width-34}" stroke="{color}" opacity=".55"/>
-<text x="{(width+12)/2}" y="28" text-anchor="middle" fill="#f1f5fc" font-family="monospace" font-size="12" font-weight="bold" letter-spacing=".8">{escape(label)}</text></svg>'''
+<text x="{(width+12)/2}" y="28" text-anchor="middle" fill="#f1f5fc" font-family="monospace" font-size="12" font-weight="bold" letter-spacing="0">{escape(label)}</text></svg>'''
  (OUT/(name+'.svg')).write_text(svg+'\n')
-(OUT/'features.svg').write_text('''<svg xmlns="http://www.w3.org/2000/svg" width="672" height="40" viewBox="0 0 672 40" role="img" aria-label="PS4, Vulkan, Native / 2x, English / Espanol"><title>PS4 · Vulkan · Native / 2x · English / Espanol</title><rect width="672" height="40" rx="7" fill="#101a2b"/>
-<g fill="#9fb5cf" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle"><text x="65" y="25">PS4</text><text x="210" y="25">VULKAN</text><text x="395" y="25">NATIVE / 2x</text><text x="577" y="25">ENGLISH / ESPANOL</text></g><g fill="#60c8ff"><rect x="124" y="16" width="7" height="7"/><rect x="292" y="16" width="7" height="7"/><rect x="480" y="16" width="7" height="7"/></g></svg>\n''')
+(OUT/'features.svg').write_text('''<svg xmlns="http://www.w3.org/2000/svg" width="672" height="40" viewBox="0 0 672 40" role="img" aria-label="PS4, Vulkan, Native / 2x, 6 languages"><title>PS4 · Vulkan · Native / 2x · 6 languages</title><rect width="672" height="40" rx="7" fill="#101a2b"/>
+<g fill="#9fb5cf" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle"><text x="65" y="25">PS4</text><text x="210" y="25">VULKAN</text><text x="395" y="25">NATIVE / 2x</text><text x="577" y="25">6 LANGUAGES</text></g><g fill="#60c8ff"><rect x="124" y="16" width="7" height="7"/><rect x="292" y="16" width="7" height="7"/><rect x="480" y="16" width="7" height="7"/></g></svg>\n''')
 (OUT/'divider.svg').write_text('''<svg xmlns="http://www.w3.org/2000/svg" width="880" height="12" viewBox="0 0 880 12"><path d="M0 6h394m92 0h394" stroke="#344b68"/><path d="M408 3h6v6h-6zm16 0h6v6h-6zm16 0h6v6h-6zm16 0h6v6h-6z" fill="#68caff"/></svg>\n''')
 # A small original controller, a moving signal and pixel stars; no game footage.
 frames=[]

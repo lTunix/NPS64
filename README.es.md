@@ -1,6 +1,10 @@
 <p align="center">
   <a href="README.md"><img src="assets/readme/english.svg" alt="English" width="132" height="44"></a>
-  <a href="README.es.md"><img src="assets/readme/spanish.svg" alt="Espanol" width="132" height="44"></a>
+  <a href="README.es.md"><img src="assets/readme/spanish.svg" alt="Español" width="132" height="44"></a>
+  <a href="README.ja.md"><img src="assets/readme/japanese.svg" alt="日本語" width="132" height="44"></a>
+  <a href="README.fr.md"><img src="assets/readme/french.svg" alt="Français" width="132" height="44"></a>
+  <a href="README.de.md"><img src="assets/readme/german.svg" alt="Deutsch" width="132" height="44"></a>
+  <a href="README.pt.md"><img src="assets/readme/portuguese.svg" alt="Português" width="132" height="44"></a>
 </p>
 
 <p align="center">
@@ -19,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/features.svg" alt="PS4 · Vulkan · Native / 2x · English / Espanol" width="672">
+  <img src="assets/readme/features.svg" alt="PS4 · Vulkan · Native / 2x · 6 languages" width="672">
 </p>
 
 <p align="center">
@@ -72,7 +76,7 @@ En la biblioteca, **Options** sale de NPS64; durante la partida conserva su func
 
 ## Idioma
 
-La **00.75** usa **inglés por defecto**. En **Settings → Language**, elige **English** o **Espanol**; el cambio se aplica inmediatamente y se guarda al cerrar la app. Los ajustes antiguos conservan sus opciones y comienzan en inglés. Este ajuste cambia la interfaz de NPS64, no el idioma de las ROMs.
+La interfaz usa **inglés** de forma predeterminada. En **Configuración → Idioma**, puedes elegir **English**, **Español**, **日本語**, **Français**, **Deutsch** o **Português** (Brasil). Los cambios se aplican al instante y se guardan. Las preferencias de idioma existentes se conservan. Esto cambia la interfaz de NPS64, no el idioma de las ROMs. Los cuatro idiomas adicionales están incluidos en el código actual; su disponibilidad en las descargas depende del release publicado.
 
 
 ## Ajustes de imagen

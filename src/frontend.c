@@ -979,7 +979,7 @@ static void settings_draw(void) {
 #else
         snprintf(rows[7],128,"%s",nps64_tr("Actualizar caratulas"));
 #endif
-        snprintf(rows[8],128,nps64_tr("Idioma: %s"),preferences.language==NPS64_LANG_SPANISH?"Espanol":"English");
+        snprintf(rows[8],128,nps64_tr("Idioma: %s"),nps64_language_name(preferences.language));
         snprintf(rows[9],128,"%s",nps64_tr("Volver a biblioteca"));
     }
     for(unsigned i=0;i<count;i++)labels[i]=rows[i];
@@ -1323,7 +1323,7 @@ int main(void) {
 #elif defined(NPS64_HD_UI)
                         if((pressed&BTN_CONFIRM)&&settings_row==7){covers_refresh();notify(nps64_tr("Caratulas actualizadas"));}
 #endif
-                        if(settings_row==8){preferences.language^=1;nps64_language_set(preferences.language);config_save();notify(nps64_tr("Idioma cambiado"));}
+                        if(settings_row==8){preferences.language=(preferences.language+((pressed&BTN_LEFT)?NPS64_LANGUAGE_COUNT-1:1))%NPS64_LANGUAGE_COUNT;nps64_language_set(preferences.language);config_save();notify(nps64_tr("Idioma cambiado"));}
                         if((pressed&BTN_CONFIRM)&&settings_row==9){settings_page=0;sidebar_selected=0;}
                     }
                 }
