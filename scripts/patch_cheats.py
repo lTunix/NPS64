@@ -37,6 +37,7 @@ int nps64_widescreen_enable(int active) { return cheat_set_enabled(&g_cheat_ctx,
 void nps64_cheat_button(int active) { extern void event_set_gameshark(int); event_set_gameshark(active); }
 '''
 def patch(root):
+ root=Path(root)
  p=Path(root)/'libretro/libretro.c';s=p.read_text();a=s.index('void retro_cheat_set(');b=s.index('\nvoid vbo_disable',a)
  if '/* NPS64 bounded GameShark parser.' in s[:a]:a=s.rindex('/* NPS64 bounded GameShark parser.',0,a)
  s=s[:a]+FUNCTION+'\n'+s[b:]
@@ -57,6 +58,35 @@ def patch(root):
  replacement='                    if(code->old_value != CHEAT_CODE_MAGIC_VALUE)\n                    {\n                        /* Widescreen: do not overwrite an overlay replaced by the game/state. */\n                        int wide = strcmp(cheat->name, "cheat_4096") == 0;\n                        if (!wide || ((code->address >> 24) == 0x81 &&\n                            read_address_16bit(r4300, code->address) == (uint16_t)code->value))\n                            execute_cheat(r4300, code->address, code->old_value, NULL);'
  if 'Widescreen: do not overwrite' not in s:
   assert marker in s;s=s.replace(marker,replacement)
- s=s.replace('code->old_value = CHEAT_CODE_MAGIC_VALUE;\n                    }', 'if (!wide) code->old_value = CHEAT_CODE_MAGIC_VALUE;\n                    }')
+ # Keep repeated --link-only builds byte-for-byte idempotent.
+ import re
+ s=re.sub(r'(?:if \(!wide\) )+code->old_value = CHEAT_CODE_MAGIC_VALUE;',
+          'if (!wide) code->old_value = CHEAT_CODE_MAGIC_VALUE;',s)
+ s=s.replace('code->old_value = CHEAT_CODE_MAGIC_VALUE;\n                    }', 'if (!wide) code->old_value = CHEAT_CODE_MAGIC_VALUE;\n                    }') if 'if (!wide) code->old_value = CHEAT_CODE_MAGIC_VALUE;' not in s else s
+ header=Path(__file__).resolve().parents[1]/'src/widescreen_sm64.h'
+ target=p.parent/header.name
+ if not target.exists() or target.read_bytes()!=header.read_bytes():target.write_bytes(header.read_bytes())
+ if '#include "widescreen_sm64.h"' not in s:s='#include "widescreen_sm64.h"\n'+s
+ if 'NPS64 SM64 trusted instruction originals' not in s:
+  anchor='    list_for_each_entry_t(cheat, &ctx->active_cheats, cheat_t, list) {\n        if (cheat->enabled)'
+  assert s.count(anchor)==1
+  s=s.replace(anchor,'''    list_for_each_entry_t(cheat, &ctx->active_cheats, cheat_t, list) {
+        /* NPS64 SM64 trusted instruction originals: admit the real NOP,
+         * recover legacy states, and restore a first-loaded patched state.
+         * Every write still goes through code-cache invalidation. */
+        if (!strcmp(cheat->name,"cheat_4096") &&
+            nps64_sm64_wide_ready(r4300->rdram->dram,r4300->rdram->dram_size)) {
+            list_for_each_entry_t(code, &cheat->cheat_codes, cheat_code_t, list) {
+                uint16_t original;
+                if (!nps64_sm64_wide_original(code->address,code->value,&original)) continue;
+                uint16_t current=read_address_16bit(r4300,code->address);
+                int legacy=code->address==0x8127d55e && current==0x47e0;
+                if (current!=original && current!=(uint16_t)code->value && !legacy) continue;
+                code->old_value=original;
+                if (legacy || (!cheat->enabled && current!=(uint16_t)original))
+                    execute_cheat(r4300,code->address,original,NULL);
+            }
+        }
+        if (cheat->enabled)''')
  if p.read_text()!=s:p.write_text(s)
 if __name__=='__main__':patch(sys.argv[1])
