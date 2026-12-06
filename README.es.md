@@ -74,6 +74,8 @@ En la biblioteca, **Options** sale de NPS64; durante la partida conserva su func
 - **Mario Tennis:** seguir mejorando las repeticiones y partículas a 2×.
 - Continuar las pruebas prolongadas y de más juegos. No se garantizan 60 FPS constantes.
 
+Las carátulas se seleccionan según la región y el idioma de cada ROM, con ediciones japonesas, francesas, alemanas, españolas y brasileñas cuando estén disponibles. El idioma de la interfaz no cambia la edición. Las cabeceras conocidas también permiten identificar ROMs con nombres modificados; las carátulas manuales conservan la prioridad.
+
 ## Idioma
 
 La interfaz usa **inglés** de forma predeterminada. En **Configuración → Idioma**, puedes elegir **English**, **Español**, **日本語**, **Français**, **Deutsch** o **Português** (Brasil). Los cambios se aplican al instante y se guardan. Las preferencias de idioma existentes se conservan. Esto cambia la interfaz de NPS64, no el idioma de las ROMs. Los cuatro idiomas adicionales están incluidos en el código actual; su disponibilidad en las descargas depende del release publicado.

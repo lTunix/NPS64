@@ -1,14 +1,22 @@
 007 - The World Is Not Enough (Europe) (En,Fr,De).png
+007 - The World Is Not Enough (USA) (v2) (Beta).png
+007 - The World Is Not Enough (USA) (v21) (Beta).png
 007 - The World Is Not Enough (USA).png
 1080 Snowboarding (Europe) (En,Ja,Fr,De).png
 1080 Snowboarding (Japan, USA) (En,Ja).png
 1080 Snowboarding (USA) (En,Ja) (LodgeNet).png
+40 Winks (Europe) (En,Es,It) (Proto) (1999-10-07).png
+40 Winks (USA) (Aftermarket) (Unl).png
+40 Winks (USA) (Proto) (2000-01-10).png
+40 Winks (USA) (Proto).png
 64 Hanafuda - Tenshi no Yakusoku (Japan).png
 64 Oozumou (Japan).png
 64 Oozumou 2 (Japan).png
 64 Trump Collection - Alice no Wakuwaku Trump World (Japan).png
 64 de Hakken!! Tamagotchi - Minna de Tamagotchi World (Japan).png
 AI Shougi 3 (Japan).png
+Action Replay Pro 64 (Europe) (v3.0) (Unl).png
+Action Replay Pro 64 (Europe) (v3.3) (Unl).png
 AeroFighters Assault (Europe) (En,Fr,De).png
 AeroFighters Assault (USA).png
 AeroGauge (Europe) (En,Fr,De).png
@@ -16,6 +24,8 @@ AeroGauge (Japan) (Demo) (Kiosk).png
 AeroGauge (Japan) (Rev 1).png
 AeroGauge (USA).png
 Aidyn Chronicles - The First Mage (Europe).png
+Aidyn Chronicles - The First Mage (USA) (Beta) (2000-02-10).png
+Aidyn Chronicles - The First Mage (USA) (Beta) (2000-05-09).png
 Aidyn Chronicles - The First Mage (USA) (Rev 1).png
 Aidyn Chronicles - The First Mage (USA).png
 Air Boarder 64 (Japan).png
@@ -52,6 +62,7 @@ Banjo-Tooie (Australia).png
 Banjo-Tooie (Europe) (En,Fr,De,Es).png
 Banjo-Tooie (USA).png
 Bass Rush - ECOGEAR PowerWorm Championship (Japan).png
+Bassmasters 2000 (USA) (Beta).png
 Bassmasters 2000 (USA).png
 Batman Beyond - Return of the Joker (USA).png
 Batman of the Future - Return of the Joker (Europe) (En,Fr,De).png
@@ -70,6 +81,8 @@ Blast Corps (Europe) (En,De).png
 Blast Corps (USA) (Rev 1).png
 Blast Corps (USA).png
 Blastdozer (Japan).png
+Blues Brothers 2000 (Europe) (En,Fr,De,Es,It,Nl) (Beta) (2000-01-15) (#20).png
+Blues Brothers 2000 (Europe) (En,Fr,De,Es,It,Nl) (Beta) (2000-01-15) (#53).png
 Blues Brothers 2000 (Europe) (En,Fr,De,Es,It,Nl).png
 Blues Brothers 2000 (USA).png
 Body Harvest (Europe) (En,Fr,De).png
@@ -98,10 +111,12 @@ Bust-A-Move '99 (USA).png
 Bust-A-Move 2 - Arcade Edition (Europe).png
 Bust-A-Move 2 - Arcade Edition (USA).png
 Bust-A-Move 3 DX (Europe).png
+California Speed (Europe) (Proto).png
 California Speed (USA).png
 Carmageddon 64 (Europe) (En,Fr,De,Es).png
 Carmageddon 64 (Europe) (En,Fr,Es,It).png
 Carmageddon 64 (USA).png
+Carnivale - Cenzo's Adventure (USA) (Proto).png
 Castlevania (Europe) (En,Fr,De).png
 Castlevania (USA) (Rev 1).png
 Castlevania (USA) (Rev 2).png
@@ -128,11 +143,14 @@ Chou Snobo Kids (Japan).png
 City-Tour GP - Zen-Nihon GT Senshuken (Japan).png
 Clay Fighter - Sculptor's Cut (USA).png
 Clay Fighter 63 1-3 (Europe).png
+Clay Fighter 63 1-3 (USA) (Beta) (1997-08-21).png
 Clay Fighter 63 1-3 (USA).png
 Command _ Conquer (Europe) (En,Fr).png
 Command _ Conquer (Germany).png
 Command _ Conquer (USA).png
 Conker's Bad Fur Day (Europe).png
+Conker's Bad Fur Day (USA) (Beta) (2000-10-25).png
+Conker's Bad Fur Day (USA) (Beta) (ECTS 2000) (2000-08-26).png
 Conker's Bad Fur Day (USA).png
 Controller Pak Test (Unknown).png
 Cruis'n Exotica (USA).png
@@ -164,6 +182,10 @@ Diddy Kong Racing (Europe) (En,Fr,De).png
 Diddy Kong Racing (Japan).png
 Diddy Kong Racing (USA) (En,Fr) (Rev 1).png
 Diddy Kong Racing (USA) (En,Fr).png
+Die Hard 64 (USA) (Proto) (Level 1).png
+Die Hard 64 (USA) (Proto) (Level 2).png
+Die Hard 64 (USA) (Proto) (Level 3).png
+Dinosaur Planet (USA) (Proto) (2000-12-01).png
 Donald Duck - Goin' Quackers (USA) (En,Fr,De,Es,It).png
 Donald Duck - Quack Attack (Europe) (En,Fr,De,Es,It).png
 Dongwu Senlin (China) (iQue).png
@@ -179,20 +201,26 @@ Doom 64 (USA).png
 Doraemon - Nobita to 3tsu no Seireiseki (Japan).png
 Doraemon 2 - Nobita to Hikari no Shinden (Japan).png
 Doraemon 3 - Nobita no Machi SOS! (Japan).png
+Doubutsu Banchou (Japan) (Proto).png
 Doubutsu no Mori (Japan).png
 Dr. Mario 64 (USA).png
+Dragon Sword 64 (Europe) (Proto).png
+Dragon Sword 64 (USA) (Proto) (1999-08-25).png
 Dual Heroes (Europe).png
 Dual Heroes (Japan).png
 Dual Heroes (USA).png
+Duck Dodgers Starring Daffy Duck (USA) (En,Fr,Es) (Beta) (2000-03-07).png
 Duck Dodgers Starring Daffy Duck (USA) (En,Fr,Es).png
 Duke Nukem - Zero Hour (Europe).png
 Duke Nukem - Zero Hour (France).png
 Duke Nukem - Zero Hour (USA).png
+Duke Nukem 64 (Europe) (Beta).png
 Duke Nukem 64 (Europe).png
 Duke Nukem 64 (France).png
 Duke Nukem 64 (USA).png
 ECW Hardcore Revolution (Europe).png
 ECW Hardcore Revolution (Germany).png
+ECW Hardcore Revolution (USA) (Beta).png
 ECW Hardcore Revolution (USA) - SymbolicLink.png
 ECW Hardcore Revolution (USA).png
 Earthworm Jim 3D (Europe) (En,Fr,De,Es,It).png
@@ -210,6 +238,7 @@ Extreme-G (USA).png
 Extreme-G XG2 (Europe) (En,Fr,De,Es,It).png
 Extreme-G XG2 (Japan).png
 Extreme-G XG2 (USA).png
+F-1 World Grand Prix (Europe) (Beta).png
 F-1 World Grand Prix (Europe).png
 F-1 World Grand Prix (France).png
 F-1 World Grand Prix (Germany).png
@@ -218,6 +247,7 @@ F-1 World Grand Prix (USA).png
 F-1 World Grand Prix II (Europe) (En,Fr,De,Es).png
 F-Zero X (Europe).png
 F-Zero X (Japan).png
+F-Zero X (USA) (Beta) (The Legend of Zelda Ocarina of Time Overdump).png
 F-Zero X (USA).png
 F-Zero X - Weilai Saiche (China) (iQue).png
 F-Zero X - Weilai Saiche (China) (v2) (iQue) (Manual).png
@@ -229,6 +259,8 @@ F1 Pole Position 64 (Europe) (En,Fr,De).png
 F1 Pole Position 64 (USA) (En,Fr,De).png
 F1 Racing Championship (Brazil) (En,Fr).png
 F1 Racing Championship (Europe) (En,Fr,De,Es,It).png
+F1 Racing Championship (USA) (Beta).png
+F1 Racing Championship (Unknown) (Beta).png
 FIFA - Road to World Cup 98 (Europe) (En,Fr,De,Es,It,Nl,Sv).png
 FIFA - Road to World Cup 98 (USA) (En,Fr,De,Es,It,Nl,Sv).png
 FIFA - Road to World Cup 98 - World Cup e no Michi (Japan).png
@@ -251,11 +283,19 @@ Forsaken (Europe) (En,Fr,Es,It).png
 Forsaken (Germany).png
 Forsaken 64 (USA).png
 Fox Sports College Hoops '99 (USA).png
+Freak Boy (Unknown) (Proto).png
+Frogger 2 (USA) (Proto 1).png
+Frogger 2 (USA) (Proto 2).png
 Fushigi no Dungeon - Fuurai no Shiren 2 - Oni Shuurai! Shiren Jou! (Japan).png
 G.A.S.P!! Fighters' NEXTream (Europe).png
 G.A.S.P!! Fighters' NEXTream (Japan).png
 GT 64 - Championship Edition (Europe) (En,Fr,De).png
+GT 64 - Championship Edition (USA) (Beta) (1998-05-25).png
 GT 64 - Championship Edition (USA).png
+GameBooster 64 (Europe) (v1.1) (Unl).png
+GameBooster 64 (USA) (v1.1) (Unl).png
+GameShark Pro (USA) (v2.0) (Unl).png
+GameShark Pro (USA) (v3.3) (Unl).png
 Ganbare Goemon - Dero Dero Douchuu Obake Tenkomori (Japan).png
 Ganbare Goemon - Neo Momoyama Bakufu no Odori (Japan).png
 Ganbare! Nippon! Olympics 2000 (Japan).png
@@ -269,7 +309,10 @@ Gex 3 - Deep Cover Gecko (USA).png
 Gex 64 - Enter the Gecko (Europe).png
 Gex 64 - Enter the Gecko (USA).png
 Glover (Europe) (En,Fr,De).png
+Glover (USA) (Proto) (1998-09-04).png
 Glover (USA).png
+Glover 2 (USA) (Proto 1).png
+Glover 2 (USA) (Proto 2).png
 Goemon - Mononoke Sugoroku (Japan).png
 Goemon's Great Adventure (USA).png
 Golden Nugget 64 (USA).png
@@ -283,6 +326,7 @@ Harvest Moon 64 (USA).png
 Heiwa Pachinko World 64 (Japan).png
 Hercules - The Legendary Journeys (Europe) (En,Fr,De,Es,It,Nl).png
 Hercules - The Legendary Journeys (USA).png
+Hercules - The Legendary Journeys (Unknown) (Beta).png
 Hexen (Europe).png
 Hexen (France).png
 Hexen (Germany).png
@@ -313,8 +357,10 @@ Iggy's Reckin' Balls (USA).png
 Iggy-kun no Bura Bura Poyon (Japan).png
 In-Fisherman - Bass Hunter 64 (Europe).png
 In-Fisherman - Bass Hunter 64 (USA).png
+Indiana Jones and the Infernal Machine (Australia) (Proto).png
 Indiana Jones and the Infernal Machine (USA).png
 Indy Racing 2000 (USA).png
+International Superstar Soccer '98 (Europe) (Beta) (1998-03-02).png
 International Superstar Soccer '98 (Europe).png
 International Superstar Soccer '98 (USA).png
 International Superstar Soccer 2000 (Europe) (En,De).png
@@ -346,6 +392,7 @@ Jikkyou Powerful Pro Yakyuu - Basic Ban 2001 (Japan) (Rev 1).png
 Jikkyou Powerful Pro Yakyuu - Basic Ban 2001 (Japan).png
 Jikkyou Powerful Pro Yakyuu 2000 (Japan) (Rev 1).png
 Jikkyou Powerful Pro Yakyuu 2000 (Japan).png
+Jikkyou Powerful Pro Yakyuu 4 (Japan) (Beta) (1996-11-30).png
 Jikkyou Powerful Pro Yakyuu 4 (Japan) (Rev 1).png
 Jikkyou Powerful Pro Yakyuu 4 (Japan).png
 Jikkyou Powerful Pro Yakyuu 5 (Japan) (Rev 1).png
@@ -393,10 +440,12 @@ Legend of Zelda, The - Majora's Mask (USA) (GameCube).png
 Legend of Zelda, The - Majora's Mask (USA) - SymbolicLink.png
 Legend of Zelda, The - Majora's Mask (USA).png
 Legend of Zelda, The - Majora's Mask - Redux (USA).png
+Legend of Zelda, The - Ocarina of Time (Europe) (Beta) (2003-02-13) (GameCube).png
 Legend of Zelda, The - Ocarina of Time (Europe) (Debug) (GameCube).png
 Legend of Zelda, The - Ocarina of Time (Europe) (En,Fr,De) (Rev 1).png
 Legend of Zelda, The - Ocarina of Time (Europe) (En,Fr,De).png
 Legend of Zelda, The - Ocarina of Time (Europe) (GameCube).png
+Legend of Zelda, The - Ocarina of Time (USA) (Beta).png
 Legend of Zelda, The - Ocarina of Time (USA) (GameCube).png
 Legend of Zelda, The - Ocarina of Time (USA) (Rev 1).png
 Legend of Zelda, The - Ocarina of Time (USA) (Rev 2).png
@@ -415,13 +464,16 @@ MRC - Multi-Racing Championship (Europe) (En,Fr,De).png
 MRC - Multi-Racing Championship (Japan).png
 MRC - Multi-Racing Championship (USA).png
 Mace - The Dark Age (Europe).png
+Mace - The Dark Age (USA) (Beta).png
 Mace - The Dark Age (USA).png
+Mace - The Dark Age (Unknown) (Beta).png
 Madden Football 64 (Europe).png
 Madden Football 64 (USA).png
 Madden NFL 2000 (USA).png
 Madden NFL 2001 (USA).png
 Madden NFL 2002 (USA).png
 Madden NFL 99 (Europe).png
+Madden NFL 99 (USA) (Beta) (1998-08-05).png
 Madden NFL 99 (USA) (Rev 1).png
 Madden NFL 99 (USA).png
 Magical Tetris Challenge (Europe).png
@@ -473,6 +525,7 @@ Mario Yisheng (China) (iQue).png
 Mario Yisheng (China) (v2) (iQue) (Manual).png
 Mario Yisheng (China) (v4) (iQue) (Manual).png
 Mario no Photopie (Japan).png
+Mega Man 64 (USA) (Beta).png
 Mega Man 64 (USA).png
 Mia Hamm Soccer 64 (USA) (En,Es).png
 Michael Owen's WLS 2000 (Europe).png
@@ -485,6 +538,7 @@ Midway's Greatest Arcade Hits - Volume 1 (USA).png
 Mike Piazza's Strike Zone (USA).png
 Milo's Astro Lanes (Europe).png
 Milo's Astro Lanes (USA).png
+Mini Racers (USA) (Ja) (Proto).png
 Mischief Makers (Europe).png
 Mischief Makers (USA) (Rev 1).png
 Mischief Makers (USA).png
@@ -506,6 +560,7 @@ Mortal Kombat 4 (USA).png
 Mortal Kombat Mythologies - Sub-Zero (Europe).png
 Mortal Kombat Mythologies - Sub-Zero (USA).png
 Mortal Kombat Trilogy (Europe).png
+Mortal Kombat Trilogy (USA) (Beta) (1996-05-13).png
 Mortal Kombat Trilogy (USA) (Rev 1).png
 Mortal Kombat Trilogy (USA) (Rev 2).png
 Mortal Kombat Trilogy (USA).png
@@ -567,11 +622,14 @@ Nintama Rantarou 64 Game Gallery (Japan).png
 Nintendo 64 Modem (Japan) (Add-on).png
 Nintendo All-Star! Dairantou Smash Brothers (Japan).png
 Nuclear Strike 64 (Europe) (En,Fr).png
+Nuclear Strike 64 (Germany) (Beta) (1999-11-17).png
 Nuclear Strike 64 (Germany).png
 Nuclear Strike 64 (USA).png
 Nushi Zuri 64 (Japan) (Rev 1).png
 Nushi Zuri 64 (Japan).png
 Nushi Zuri 64 - Shiokaze ni Notte (Japan).png
+O.D.T. (Europe) (En,Fr,De,Es,It) (Proto).png
+O.D.T. (USA) (En,Fr,Es) (Proto).png
 Off Road Challenge (Europe).png
 Off Road Challenge (USA).png
 Ogre Battle 64 - Person of Lordly Caliber (Japan) (Rev 1) (Wii Virtual Console).png
@@ -653,6 +711,9 @@ Pro Mahjong Tsuwamono 64 - Jansou Battle ni Chousen (Japan).png
 Puyo Puyo Sun 64 (Japan).png
 Puyo Puyoon Party (Japan).png
 Puzzle Bobble 64 (Japan).png
+Pyoro 64 (Italy) (Aftermarket) (Homebrew).png
+Pyoro 64 (USA) (Aftermarket) (Homebrew).png
+Pyoro 64 (Unknown) (Aftermarket) (Homebrew).png
 Quake (Europe).png
 Quake (USA).png
 Quake II (Europe).png
@@ -688,17 +749,22 @@ Rentiantang Mingxing Daluan Dou (China) (v5).png
 Resident Evil 2 (Europe) (En,Fr).png
 Resident Evil 2 (USA) (Rev 1).png
 Resident Evil 2 (USA).png
+Road Rash 64 (Europe) (Beta) (1999-10-12).png
 Road Rash 64 (Europe).png
 Road Rash 64 (USA).png
 Roadsters (Europe) (En,Fr,De,Es,It,Nl).png
 Roadsters (USA) (En,Fr,Es).png
 Robot Poncots 64 - 7tsu no Umi no Caramel (Japan).png
+Robotech - Crystal Dreams (USA) (Proto 1).png
+Robotech - Crystal Dreams (USA) (Proto 2).png
 Robotron 64 (Europe).png
 Robotron 64 (USA).png
+Rocket - Robot on Wheels (Europe) (Beta) (1999-09-29).png
 Rocket - Robot on Wheels (Europe) (En,Fr,De).png
 Rocket - Robot on Wheels (USA).png
 Rockman Dash - Hagane no Boukenshin (Japan).png
 Ronaldinho's Soccer 64 (Brazil) (Pirate).png
+Ronaldinho's Soccer 64 (Brazil) (Unl) (Pirate).png
 Rugrats - Die grosse Schatzsuche (Germany).png
 Rugrats - Scavenger Hunt (USA).png
 Rugrats - Treasure Hunt (Europe).png
@@ -762,11 +828,13 @@ South Park (Germany).png
 South Park (USA).png
 South Park - Chef's Luv Shack (Europe).png
 South Park - Chef's Luv Shack (USA).png
+South Park Rally (Europe) (Beta).png
 South Park Rally (Europe).png
 South Park Rally (USA).png
 Space Dynamites (Japan).png
 Space Invaders (USA).png
 SpaceStation Silicon Valley (Europe) (En,Fr,De,Es,It,Nl,Pt).png
+SpaceStation Silicon Valley (Japan) (Proto).png
 SpaceStation Silicon Valley (USA) (Rev 1).png
 SpaceStation Silicon Valley (USA).png
 Spider-Man (USA).png
@@ -782,6 +850,8 @@ Star Wars - Rogue Squadron (Europe) (En,Fr,De).png
 Star Wars - Rogue Squadron (USA) (Rev 1).png
 Star Wars - Rogue Squadron (USA).png
 Star Wars - Shadows of the Empire (Europe).png
+Star Wars - Shadows of the Empire (USA) (Aftermarket) (Unl).png
+Star Wars - Shadows of the Empire (USA) (Beta) (1996-10-15).png
 Star Wars - Shadows of the Empire (USA) (Rev 1).png
 Star Wars - Shadows of the Empire (USA) (Rev 2).png
 Star Wars - Shadows of the Empire (USA).png
@@ -791,8 +861,11 @@ Star Wars Episode I - Battle for Naboo (Europe).png
 Star Wars Episode I - Battle for Naboo (USA).png
 Star Wars Episode I - Racer (Europe) (En,Fr,De).png
 Star Wars Episode I - Racer (Japan).png
+Star Wars Episode I - Racer (USA) (Aftermarket) (Unl).png
 Star Wars Episode I - Racer (USA).png
 StarCraft 64 (Australia).png
+StarCraft 64 (Germany) (Proto).png
+StarCraft 64 (USA) (Beta).png
 StarCraft 64 (USA).png
 Starshot - Space Circus Fever (Europe) (En,Fr,De).png
 Starshot - Space Circus Fever (USA) (En,Fr,Es).png
@@ -814,14 +887,19 @@ Super Speed Race 64 (Japan).png
 Supercross 2000 (Europe) (En,Fr,De).png
 Supercross 2000 (USA).png
 Superman (Europe) (En,Fr,De,Es,It,Nl).png
+Superman (USA) (Beta) (1998-09-06).png
 Superman - The New Superman Aventures (USA) (En,Fr,Es).png
 Susume! Taisen Puzzle Dama - Toukon! Marutama Chou (Japan).png
+Sydney 2000 (Europe) (Proto).png
+Sydney 2000 (USA) (Proto).png
 TG Rally 2 (Europe).png
+Tamiya Racing 64 (USA) (Proto).png
 Tarzan (Europe).png
 Tarzan (France).png
 Tarzan (Germany).png
 Tarzan (USA).png
 Taz Express (Europe) (En,Fr,De,Es,It,Nl).png
+Taz Express (USA) (Proto) (2000-05-15).png
 Telefoot Soccer 2000 (France).png
 Tetris 64 (Japan) (En).png
 Tetrisphere (Europe).png
@@ -834,16 +912,22 @@ Tom Clancy's Rainbow Six (Germany).png
 Tom Clancy's Rainbow Six (USA).png
 Tom and Jerry in Fists of Furry (Europe) (En,Fr,De,Es,It,Nl).png
 Tom and Jerry in Fists of Furry (USA).png
+Tommy Thunder (USA) (Proto) (1997-10-01).png
 Tonic Trouble (Europe) (En,Fr,De,Es,It).png
 Tonic Trouble (USA) (Rev 1).png
+Tony Hawk's Pro Skater (USA) (Beta).png
 Tony Hawk's Pro Skater (USA) (Rev 1).png
 Tony Hawk's Pro Skater (USA).png
 Tony Hawk's Pro Skater 2 (Europe).png
+Tony Hawk's Pro Skater 2 (USA) (Beta) (2001-04-20).png
+Tony Hawk's Pro Skater 2 (USA) (v012) (Beta) (2001-06-04).png
 Tony Hawk's Pro Skater 2 (USA).png
 Tony Hawk's Pro Skater 3 (USA).png
 Tony Hawk's Skateboarding (Europe).png
+Toon Panic (Japan) (Proto).png
 Top Gear Hyper Bike (Europe).png
 Top Gear Hyper Bike (Japan).png
+Top Gear Hyper-Bike (USA) (Beta).png
 Top Gear Hyper-Bike (USA).png
 Top Gear Overdrive (Europe).png
 Top Gear Overdrive (Japan).png
@@ -852,6 +936,7 @@ Top Gear Rally (Asia) (En).png
 Top Gear Rally (Europe).png
 Top Gear Rally (Japan).png
 Top Gear Rally (USA).png
+Top Gear Rally 2 (Europe) (Beta) (1999-08-31).png
 Top Gear Rally 2 (Europe).png
 Top Gear Rally 2 (Japan).png
 Top Gear Rally 2 (USA).png
@@ -887,8 +972,11 @@ Turok 2 - Seeds of Evil (Germany).png
 Turok 2 - Seeds of Evil (USA) (Demo) (Kiosk).png
 Turok 2 - Seeds of Evil (USA) (Rev 1).png
 Turok 2 - Seeds of Evil (USA).png
+Turok 3 - Shadow of Oblivion (Europe) (Beta) (2000-07-16).png
 Turok 3 - Shadow of Oblivion (Europe) - SymbolicLink.png
 Turok 3 - Shadow of Oblivion (Europe).png
+Turok 3 - Shadow of Oblivion (USA) (Beta) (2000-06-26).png
+Turok 3 - Shadow of Oblivion (USA) (Beta) (2000-07-21).png
 Turok 3 - Shadow of Oblivion (USA).png
 Twisted Edge - Extreme Snowboarding (USA).png
 Twisted Edge - Snowboarding (Europe).png
@@ -896,6 +984,7 @@ Utchan Nanchan no Hono no Challenger - Denryuu Ira Ira Bou (Japan).png
 V-Rally Edition 99 (Europe) (En,Fr,De).png
 V-Rally Edition 99 (Japan).png
 V-Rally Edition 99 (USA).png
+Viewpoint 2064 (Japan) (Proto).png
 Vigilante 8 (Europe).png
 Vigilante 8 (France).png
 Vigilante 8 (Germany).png
@@ -951,11 +1040,14 @@ Wayne Gretzky's 3D Hockey (USA).png
 Wetrix (Europe) (En,Fr,De,Es,It,Nl).png
 Wetrix (Japan).png
 Wetrix (USA) (En,Fr,De,Es,It,Nl).png
+Whack 'n' Roll (USA) (Beta) (1998-02-05).png
 Wheel of Fortune (USA).png
 Wild Choppers (Japan).png
+Wildwaters (USA) (Proto) (1999-06-15).png
 WinBack (Japan) (Rev 1).png
 WinBack (Japan).png
 WinBack - Covert Operations (USA).png
+Wipeout 64 (Europe) (Beta).png
 Wipeout 64 (Europe).png
 Wipeout 64 (USA).png
 Wonder Project J2 - Koruro no Mori no Jozet (Japan).png
@@ -965,6 +1057,8 @@ World Driver Championship (Europe) (En,Fr,De,Es,It).png
 World Driver Championship (USA).png
 Worms Armageddon (Europe) (En,Fr,De,Es,It,Nl).png
 Worms Armageddon (USA) (En,Fr,Es).png
+X'treme Roller (USA) (Proto).png
+X'treme Roller (Unknown) (Proto).png
 Xena - Warrior Princess - The Talisman of Fate (Europe).png
 Xena - Warrior Princess - The Talisman of Fate (USA).png
 Xingji Huohu (China) (v4) (Manual).png
@@ -972,6 +1066,7 @@ Xingji Huohu (China) (v4) (iQue) (Manual).png
 Xingji Huohu (China) (v4).png
 Xingji Huohu (China) (v5) (iQue).png
 Xingji Huohu (China) (v5).png
+Xplorer 64 (Germany) (v1.067) (Unl).png
 Yakouchuu II - Satsujin Kouro (Japan).png
 Yaoxi Gushi (China) (iQue).png
 Yaoxi Gushi (China) (v2) (Manual).png

@@ -10,6 +10,7 @@
 #include "overlay_cache.h"
 #endif
 #include "audio_queue.h"
+#include "ui_audio.h"
 #include "audio_stretch.h"
 #include "audio_resampler.h"
 #include <orbis/libkernel.h>
@@ -80,6 +81,8 @@ void platform_rumble_clear(void) {for(unsigned i=0;i<4;i++) rumble_stop(i);}
 static unsigned char font[128*8*16];
 static unsigned char *unicode_font;
 static Nps64AudioQueue audio_queue;
+static Nps64UiAudio ui_audio;
+static int16_t *ui_audio_samples;
 static int audio_stop,audio_failed,audio_priority_result,audio_output_error;
 static unsigned audio_blocks;
 #ifndef NPS64_AUDIO_DIRECT_TEST
@@ -141,6 +144,7 @@ static void *audio_worker(void *unused) {
         nps64_audio_take_smooth(&audio_queue,&audio_stretch,blocks[current]);
         __atomic_store_n(&audio_tempo_ppm,(unsigned)(audio_stretch.tempo*1000000),__ATOMIC_RELAXED);
 #endif
+        nps64_ui_audio_mix(&ui_audio,blocks[current],NPS64_AUDIO_BLOCK);
         int result=sceAudioOutOutput(audio,blocks[current]);
         if(result<0) {
             __atomic_store_n(&audio_output_error,result,__ATOMIC_RELAXED);
@@ -253,6 +257,22 @@ bool platform_init(void) {
 #define UI_FONT_PATH "/app0/ui-font.bin"
 #endif
     unicode_font=nps64_font_load(UI_FONT_PATH);
+#ifndef UI_AUDIO_PATH
+#define UI_AUDIO_PATH "/app0/insert-cartridge.pcm"
+#endif
+    FILE *sound=fopen(UI_AUDIO_PATH,"rb");
+    if(sound){
+        if(!fseek(sound,0,SEEK_END)){
+            long bytes=ftell(sound);
+            if(bytes>0&&bytes<=48000*4*3&&bytes%4==0&&!fseek(sound,0,SEEK_SET)){
+                ui_audio_samples=malloc((size_t)bytes);
+                if(ui_audio_samples&&fread(ui_audio_samples,1,(size_t)bytes,sound)==(size_t)bytes){ui_audio.samples=ui_audio_samples;ui_audio.frames=(size_t)bytes/4;}
+                else {free(ui_audio_samples);ui_audio_samples=NULL;}
+            }
+        }
+        fclose(sound);
+    }
+    nps64_log("[ui-audio] insert effect frames=%zu rate=48000 preloaded=%u\n",ui_audio.frames,ui_audio.samples!=NULL);
     BOOT("platform: font ready; AudioOut init begin");
     if(sceAudioOutInit()>=0) audio=sceAudioOutOpen(ORBIS_USER_SERVICE_USER_ID_SYSTEM,ORBIS_AUDIO_OUT_PORT_TYPE_MAIN,0,NPS64_AUDIO_BLOCK,48000,ORBIS_AUDIO_OUT_PARAM_FORMAT_S16_STEREO);
     RESULT("AudioOut open",audio);
@@ -434,7 +454,9 @@ void platform_audio(const int16_t *samples,size_t frames,double rate) {
 #endif
     }
 }
+void platform_ui_sound(bool play){nps64_ui_audio_request(&ui_audio,play);}
 void platform_audio_clear(void) {
+    platform_ui_sound(false);
     /* Consumer clears its own read index on the next output boundary. */
     nps64_audio_reset(&audio_queue);
     nps64_resampler_reset(&audio_resampler);
@@ -491,6 +513,7 @@ void platform_shutdown(void) {
         __atomic_store_n(&audio_stop,1,__ATOMIC_RELEASE); pthread_join(audio_thread,NULL);
         audio_thread_started=false;
     }
+    free(ui_audio_samples);ui_audio_samples=NULL;memset(&ui_audio,0,sizeof ui_audio);
     if(audio>=0) { sceAudioOutOutput(audio,NULL); sceAudioOutClose(audio); }
     if(video>=0) { wait_flip(pending_flip);if(buffers_registered) sceVideoOutUnregisterBuffers(video,0); sceVideoOutClose(video); }
     if(memory) sceKernelMunmap(memory,memory_size);

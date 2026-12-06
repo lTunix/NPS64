@@ -26,3 +26,7 @@ icon.convert('RGB').save(stage / 'sce_sys/icon0.png')
 from ui_font import build_font
 build_font(stage/'ui-font.bin')
 (stage/'cover-catalog.txt').write_bytes((root/'assets/cover-catalog.txt').read_bytes())
+
+import subprocess
+subprocess.run(['python3',str(root/'scripts/compile_ui_audio.py'),str(stage/'insert-cartridge.pcm')],check=True)
+subprocess.run(['python3',str(root/'scripts/compile_cover_roms.py'),str(stage/'cover-roms.txt')],check=True)

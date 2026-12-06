@@ -137,7 +137,7 @@ int32_t sceKernelUsleep(uint32_t t) {slept=t;clock_us+=t;return 0;}
 static const int16_t *audio_pending;
 static int16_t audio_snapshot[1024*2];
 static const void *audio_addresses[2];
-static unsigned audio_submits,audio_drains,audio_nonzero;
+static unsigned audio_submits,audio_drains,audio_nonzero,ui_audio_nonzero;
 static int audio_priority;
 static int32_t cpu_priority=700;
 static unsigned cpu_priority_requests;
@@ -174,7 +174,9 @@ int32_t sceAudioOutOutput(int32_t h,const void *p) {
     if(audio_pending)usleep(21333);
     memcpy(audio_snapshot,p,sizeof(audio_snapshot));audio_pending=p;
     const int16_t *samples=p;
-    for(unsigned j=0;j<1024;j++)assert(samples[j*2]>=0 && samples[j*2]<=1000 &&
+    if(getenv("TEST_UI_SOUND")){
+        for(unsigned j=0;j<2048;j++)if(samples[j]){__atomic_add_fetch(&ui_audio_nonzero,1,__ATOMIC_RELEASE);break;}
+    }else for(unsigned j=0;j<1024;j++)assert(samples[j*2]>=0 && samples[j*2]<=1000 &&
                                       abs(samples[j*2+1]+2*samples[j*2])<=2); /* Includes smooth start/stop ramps. */
     if(samples[0])audio_nonzero++;
     __atomic_add_fetch(&audio_submits,1,__ATOMIC_RELEASE);return 0;
@@ -296,10 +298,11 @@ int main(void) {
         enum {SOUND_FRAMES=(NPS64_AUDIO_PREFILL*32040+47999)/48000+1024};
         int16_t sound[SOUND_FRAMES*2];for(unsigned i=0;i<SOUND_FRAMES;i++){sound[i*2]=1000;sound[i*2+1]=-2000;}
         unsigned before=__atomic_load_n(&audio_submits,__ATOMIC_ACQUIRE);
-        platform_audio(sound,SOUND_FRAMES,32040);
+        if(getenv("TEST_UI_SOUND"))platform_ui_sound(true);else platform_audio(sound,SOUND_FRAMES,32040);
         for(unsigned i=0;i<200 && __atomic_load_n(&audio_submits,__ATOMIC_ACQUIRE)<before+16;i++)usleep(10000);
         assert(__atomic_load_n(&audio_submits,__ATOMIC_ACQUIRE)>=before+16);
     }
+    if(getenv("TEST_UI_SOUND")){assert(__atomic_load_n(&ui_audio_nonzero,__ATOMIC_ACQUIRE)>0);platform_ui_sound(false);}
     platform_shutdown();nps64_log_close();
     if(getenv("TEST_AUDIO")){assert(audio_priority==400 && audio_nonzero>0 && audio_drains==2);puts("PASS AudioOut: two retained buffers, continuous submissions, priority and live-buffer shutdown drain");}
     assert(completed==submitted); /* drain before freeing scanout */

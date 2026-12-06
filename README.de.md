@@ -57,7 +57,7 @@ Lade die **PKG-Datei** herunter. Der Link öffnet immer die neueste veröffentli
 
 Unterstützte Formate: `.n64`, `.z64` und `.v64`. Spiele sind nicht enthalten; verwende deine eigenen Kopien.
 
-Die Bibliothek lädt Cover von Libretro und speichert sie unter `/data/NPS64/covers` zur Offline-Nutzung. Fehlt ein Cover, kannst du ein PNG mit maximal 1024 × 1024 Pixeln hinzufügen. Verwende den Dateinamen des Spiels und ersetze dessen Endung durch `.png`.
+Die Bibliothek lädt Cover von Libretro und speichert sie unter `/data/NPS64/covers` zur Offline-Nutzung. Gewählt wird die regionale ROM-Ausgabe, einschließlich verfügbarer japanischer, französischer, deutscher, spanischer und brasilianischer Cover, unabhängig von der Menüsprache. Bekannte ROM-Header helfen auch bei umbenannten Dateien. Fehlt ein Cover, kannst du ein PNG mit maximal 1024 × 1024 Pixeln hinzufügen. Verwende den Dateinamen des Spiels und ersetze dessen Endung durch `.png`.
 
 Im Spiel öffnet **L3 + R3** das Pausenmenü. Dort kannst du Spielzustände speichern oder laden, die Darstellung ändern und zur Bibliothek zurückkehren. In der Bibliothek beendet **Options** NPS64; im Spiel dient die Taste weiterhin als Nintendo-64-Starttaste.
 

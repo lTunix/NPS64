@@ -57,7 +57,7 @@ Baixe o arquivo **PKG**. O link sempre abre a versão publicada mais recente. As
 
 Formatos aceitos: `.n64`, `.z64` e `.v64`. Nenhum jogo está incluído: use suas próprias cópias.
 
-A biblioteca baixa capas do Libretro e as armazena em `/data/NPS64/covers` para uso offline. Se faltar uma capa, adicione um PNG de até 1024 × 1024 pixels nessa pasta, usando o nome do arquivo do jogo com a extensão substituída por `.png`.
+A biblioteca baixa capas do Libretro e as armazena em `/data/NPS64/covers` para uso offline. A seleção acompanha a edição regional da ROM, incluindo capas japonesas, francesas, alemãs, espanholas e brasileiras disponíveis, independentemente do idioma da interface. Cabeçalhos conhecidos também permitem identificar arquivos renomeados. Se faltar uma capa, adicione um PNG de até 1024 × 1024 pixels nessa pasta, usando o nome do arquivo do jogo com a extensão substituída por `.png`.
 
 Durante o jogo, pressione **L3 + R3** para abrir o menu de pausa. Você pode salvar ou carregar um estado, alterar a exibição e voltar à biblioteca. Na biblioteca, **Options** fecha o NPS64; durante o jogo, continua sendo o botão Start do Nintendo 64.
 

@@ -46,6 +46,10 @@ uint32_t *platform_framebuffer(void){return fb;}
 void platform_text(int x,int y,const char*s,uint32_t c,int z){(void)x;(void)y;(void)c;(void)z;if(!strncmp(s,"FPS ",4))hud_lines++;if(!strncmp(s,"core ",5))detail_lines++;}
 void platform_audio(const int16_t*s,size_t n,double rate){(void)s;(void)n;(void)rate;}
 void platform_audio_clear(void){}void platform_rumble_clear(void){}
+static unsigned insertion_plays;
+void platform_ui_sound(bool play){
+ if(play){assert(launch_pending);assert(now-launch_started>=NPS64_LIBRARY_INSERT_END);assert(now-launch_started<NPS64_LIBRARY_LAUNCH_SECONDS);insertion_plays++;}
+}
 bool platform_rumble(unsigned p,unsigned e,uint16_t s){(void)p;(void)e;(void)s;return false;}
 double platform_time(void){return now;}void platform_sleep(double s){(void)s;}
 static void screenshot(const char *name){FILE*f=fopen(name,"wb");assert(f);fprintf(f,"P6\n1280 720\n255\n");for(unsigned i=0;i<SCREEN_W*SCREEN_H;i++){unsigned char rgb[]={fb[i]>>16,fb[i]>>8,fb[i]};fwrite(rgb,1,3,f);}fclose(f);}
@@ -155,7 +159,7 @@ int main(void){
  preferences.hud_mode=0;game_hud_draw();assert(hud_lines==0&&detail_lines==0);
  preferences.hud_mode=1;game_hud_draw();assert(hud_lines==1&&detail_lines==0);
  preferences.hud_mode=2;game_hud_draw();assert(hud_lines==2&&detail_lines==1);free(native_frame);native_frame=NULL;
- assert(platform_closed);
+ assert(platform_closed);assert(insertion_plays==2);
  use_gpu=true;resolution_mode=resolution_next=0;uint64_t frames_before=core_frames;
  resolution_change();assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2&&options_dirty&&core_frames==frames_before);
  resolution_fail=true;resolution_change();assert(resolution_mode==1&&resolution_next==1);

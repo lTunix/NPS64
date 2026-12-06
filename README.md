@@ -66,7 +66,7 @@ Download the **PKG** file. This link always opens the latest published release. 
 
 Supported formats: `.n64`, `.z64` and `.v64`. No games are included: use your own copies.
 
-The library downloads cover art from Libretro and stores it in `/data/NPS64/covers` for offline use. If a cover is missing, you can place a PNG up to 1024 × 1024 pixels in that folder, using the game's filename with its extension changed to `.png`.
+The library downloads cover art from Libretro and stores it in `/data/NPS64/covers` for offline use. It selects the ROM’s regional edition, including Japanese, French, German, Spanish and Brazilian art when available; the interface language does not change the edition. Known ROM headers can help identify renamed files. If a cover is missing, you can place a PNG up to 1024 × 1024 pixels in that folder, using the game's filename with its extension changed to `.png`.
 
 During gameplay, press **L3 + R3** to open the pause menu. You can save or load a state, change display settings and return to the library. In the library, **Options** exits NPS64; during gameplay it remains the Nintendo 64 Start button.
 

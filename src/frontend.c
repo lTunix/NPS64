@@ -93,6 +93,7 @@ static Input pads[4];
 static bool running,paused,quit_requested,options_dirty,core_shutdown;
 #ifdef NPS64_HD_UI
 static bool launch_pending;
+static bool launch_sound_played;
 static double launch_started;
 #define LIBRARY_LAUNCH_SECONDS NPS64_LIBRARY_LAUNCH_SECONDS
 #endif
@@ -795,6 +796,7 @@ static void cheats_input(unsigned pressed){
     }
 }
 static bool start_game_impl(void) {
+    if(platform_ui_sound)platform_ui_sound(false);
     nps64_ui_suspend();
 #ifdef NPS64_GPU_GAME_TEST
     if(setenv("NPS64_PIPELINE_CACHE_DIR",DATA_ROOT "/pipeline-cache",1))return false;
@@ -905,7 +907,7 @@ static bool start_game(void){
 static void request_game_start(void){
 #ifdef NPS64_HD_UI
     if(!game_count||launch_pending)return;
-    launch_pending=true;launch_started=platform_time();settings_page=0;
+    launch_pending=true;launch_sound_played=false;launch_started=platform_time();settings_page=0;
     library_ui_launch(0);
 #else
     start_game();
@@ -1148,21 +1150,21 @@ int main(void) {
     nps64_log("NPS64 by lTunix " NPS64_VERSION "; Vulkan; synchronous FullSync; audio recovery; no session cap\n");
 #elif defined(NPS64_GPU_GAME_TEST)
     nps64_log_init(DATA_ROOT "/vulkan-game-test.log");
-    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.73.log");
-    nps64_log("NPS64 Vulkan Game Test 00.73; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
+    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.74.log");
+    nps64_log("NPS64 Vulkan Game Test 00.74; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
 #else
     nps64_log_init(DATA_ROOT "/nps64.log");
 #endif
 #if defined(NPS64_GPU_GAME_TEST)
     nps64_log("[gpu] physical compute probes passed; game workloads still experimental\n");
 #elif defined(NPS64_HLE_GAME)
-    nps64_log("NPS64 00.73 Ari64 / Angrylion + Vulkan game geometry sequence\n");
+    nps64_log("NPS64 00.74 Ari64 / Angrylion + Vulkan game geometry sequence\n");
 #elif defined(NPS64_GPU_EXPERIMENTAL)
-    nps64_log("NPS64 00.73 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
+    nps64_log("NPS64 00.74 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
 #elif defined(NPS64_GPU) && defined(__ORBIS__)
-    nps64_log("NPS64 00.73 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
+    nps64_log("NPS64 00.74 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
 #elif defined(NPS64_GPU)
-    nps64_log("NPS64 00.73 core 890323d Ari64 / Vulkan + Angrylion\n");
+    nps64_log("NPS64 00.74 core 890323d Ari64 / Vulkan + Angrylion\n");
 #else
 #ifdef NPS64_CPU_RDP_PGO
     nps64_log("NPS64 by lTunix " NPS64_VERSION " CPU ONLY core 890323d Ari64 / Angrylion PGO\n");
@@ -1274,11 +1276,16 @@ int main(void) {
 #ifdef NPS64_HD_UI
             if(launch_pending){
                 if(pressed&(BTN_BACK|BTN_EXIT)){
+                    if(platform_ui_sound)platform_ui_sound(false);
                     launch_pending=false;library_ui_launch(-1);
                     if(pressed&BTN_EXIT)quit_requested=true;
                     menu_draw();goto present_frame;
                 }
                 float progress=(float)((now-launch_started)/LIBRARY_LAUNCH_SECONDS);
+                if(!launch_sound_played&&progress<1&&(now-launch_started)>=NPS64_LIBRARY_INSERT_END){
+                    launch_sound_played=true;if(platform_ui_sound)platform_ui_sound(true);
+                    nps64_log("[ui-audio] insertion trigger elapsed=%.3f\n",now-launch_started);
+                }
                 library_ui_launch(fminf(progress,1));
                 menu_draw();
                 if(progress<1)goto present_frame;

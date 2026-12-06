@@ -65,3 +65,8 @@ STL and supplied notice are retained under `assets/models/`.
 ### Library console model
 
 The N64 launch animation incorporates the low-poly N64 model by [Dorran](https://dorran.itch.io/low-poly-pixely-consoles), adapted to a triangulated runtime mesh with its original UV mapping and a resized material. Used under the author’s permission for game/art projects. The original asset pack is not redistributed; see `assets/models/CONSOLE-NOTICE.txt`.
+
+El índice independiente de identidad de carátulas (`assets/cover-roms.txt`) deriva
+de los nombres y CRC de la base Mupen64Plus ya incluida, bajo GPL-2.0-or-later.
+No contiene códigos de trucos ni los activa. El audio de inserción fue aportado
+para este proyecto; su original está en `assets/audio/insert-cartridge.mp3`.

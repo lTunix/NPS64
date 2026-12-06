@@ -30,6 +30,9 @@ int main(void) {
     unlink("build/test-storage/modified.z64");
     assert(library_scan("build/test-storage",games,1)==1);
     assert(library_scan("build/no-such-directory",games,4)==0);
+    const char *japanese="build/test-storage/スーパーマリオ64 (Japan).z64";
+    assert(file_write_atomic(japanese,rom,sizeof rom));assert(rom_info(japanese,&g));
+    assert(!strcmp(g.name,"スーパーマリオ64 (Japan).z64"));unlink(japanese);
     char payload[]="partida persistente",restored[sizeof(payload)];
     assert(file_write_atomic("build/test-storage/test.srm",payload,sizeof(payload)));
     assert(file_read_exact("build/test-storage/test.srm",restored,sizeof(restored)));

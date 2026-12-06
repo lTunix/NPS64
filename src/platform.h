@@ -27,6 +27,8 @@ bool platform_gpu_scanout_select(void *pixels) __attribute__((weak));
 bool platform_gpu_scanout_unregister(void) __attribute__((weak));
 void platform_audio(const int16_t *samples, size_t frames, double sample_rate);
 void platform_audio_clear(void);
+/* Optional one-shot library sound. False cancels; never feeds the N64 FIFO. */
+void platform_ui_sound(bool play) __attribute__((weak));
 /* Optional core hook, implemented by the PS4 backend. */
 void nps64_cpu_worker_enter(unsigned lane);
 double platform_time(void);

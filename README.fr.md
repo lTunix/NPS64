@@ -57,7 +57,7 @@ Téléchargez le fichier **PKG**. Le lien ouvre toujours la dernière version pu
 
 Formats acceptés : `.n64`, `.z64` et `.v64`. Aucun jeu n’est fourni : utilisez vos propres copies.
 
-Les jaquettes sont téléchargées depuis Libretro et conservées dans `/data/NPS64/covers` pour une utilisation hors ligne. En cas d’absence, ajoutez un PNG de 1024 × 1024 pixels maximum portant le nom du fichier du jeu, avec l’extension remplacée par `.png`.
+Les jaquettes sont téléchargées depuis Libretro et conservées dans `/data/NPS64/covers` pour une utilisation hors ligne. La sélection suit l’édition régionale de la ROM, y compris les éditions japonaise, française, allemande, espagnole et brésilienne disponibles, indépendamment de la langue de l’interface. Les en-têtes connus permettent aussi d’identifier des fichiers renommés. En cas d’absence, ajoutez un PNG de 1024 × 1024 pixels maximum portant le nom du fichier du jeu, avec l’extension remplacée par `.png`.
 
 En cours de partie, **L3 + R3** ouvre le menu pause pour sauvegarder ou charger un état, modifier l’affichage et revenir à la bibliothèque. Dans la bibliothèque, **Options** quitte NPS64 ; en jeu, il conserve le rôle du bouton Start Nintendo 64.
 
