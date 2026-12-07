@@ -81,6 +81,8 @@ O modo experimental aceita **Super Mario 64 USA Rev 0** e **Super Smash Bros. US
 
 A resolução interna **nativa / 2×** também pode ser alterada durante a execução pelo menu de pausa, sem recarregar a ROM. A primeira alteração pode preparar brevemente recursos da GPU enquanto o jogo está pausado; a seleção é aplicada ao continuar.
 
+A **distância de desenho** é uma configuração global: **Padrão** ou **Ampliada (experimental)**, também disponível durante o jogo no menu de pausa. O primeiro perfil amplia somente o raio de criação e remoção das formações de moedas de **Super Mario 64 USA Rev 0**. Outros objetos e jogos permanecem inalterados. Esta opção foi testada no PS4.
+
 ## Truques (experimental)
 
 O NPS64 inclui o banco GameShark do Mupen64Plus e seleciona entradas pelo CRC do cabeçalho e pelo país da ROM, não pelo nome do arquivo. Abra **Configurações do jogo → Truques** na biblioteca ou **Truques** no menu **L3 + R3**. **X** ativa ou desativa um código, **L1/R1** muda de página, **Quadrado** desativa todos e **Círculo** volta. Durante o jogo, **R2** funciona como o botão GameShark para códigos que precisam dele.

@@ -184,3 +184,8 @@
 {"juegos", "games", "本", "jeux", "Spiele", "jogos"},
 {"Version %s", "Version %s", "バージョン %s", "Version %s", "Version %s", "Versão %s"},
 {"No se pudo iniciar la descarga. Reintenta.", "Could not start download. Try again.", "ダウンロードを開始できません。再試行してください。", "Impossible de lancer le téléchargement. Réessayez.", "Download konnte nicht starten. Erneut versuchen.", "Não foi possível iniciar o download. Tente novamente."},
+{"Distancia de dibujado: %s", "Draw distance: %s", "描画距離: %s", "Distance d’affichage : %s", "Sichtweite: %s", "Distância de desenho: %s"},
+{"Predeterminada", "Default", "標準", "Par défaut", "Standard", "Padrão"},
+{"Ampliada (experimental)", "Extended (experimental)", "拡張 (実験的)", "Étendue (expérimental)", "Erweitert (experimentell)", "Ampliada (experimental)"},
+{"Distancia aplicada al continuar", "Distance applied when gameplay resumes", "ゲーム再開時に描画距離を適用", "Distance appliquée à la reprise", "Sichtweite gilt beim Fortsetzen", "Distância aplicada ao continuar"},
+{"Distancia guardada; solo juegos compatibles", "Distance saved; compatible games only", "距離を保存。対応ゲームのみ適用", "Distance enregistrée ; jeux compatibles uniquement", "Sichtweite gespeichert; nur kompatible Spiele", "Distância salva; apenas jogos compatíveis"},

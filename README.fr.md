@@ -81,6 +81,8 @@ Le mode expérimental prend en charge **Super Mario 64 USA Rev 0** et **Super Sm
 
 La résolution interne **native / 2×** peut également être modifiée en direct dans le menu pause, sans recharger la ROM. Le premier changement peut demander une brève préparation des ressources GPU pendant la pause ; le réglage prend effet à la reprise.
 
+La **distance d’affichage** est un réglage global : **Par défaut** ou **Étendue (expérimental)**, modifiable pendant la partie depuis le menu de pause. Le premier profil étend uniquement le rayon d’apparition et de disparition des formations de pièces de **Super Mario 64 USA Rev 0**. Les autres objets et jeux ne sont pas modifiés. Cette option a été testée sur PS4.
+
 ## Codes de triche (expérimental)
 
 La base GameShark de Mupen64Plus est incluse. La sélection utilise le CRC de l’en-tête et le pays de la ROM, pas son nom de fichier. Ouvrez **Paramètres du jeu → Codes de triche** dans la bibliothèque ou **Codes de triche** dans le menu **L3 + R3**. **X** active ou désactive un code, **L1/R1** change de page, **Carré** désactive tout et **Rond** revient en arrière. En jeu, **R2** sert de bouton GameShark aux codes qui le nécessitent.

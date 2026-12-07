@@ -91,6 +91,8 @@ Experimental widescreen currently supports **Super Mario 64 USA Rev 0** and **Su
 
 **Native / 2× internal resolution** can also be changed live from the pause menu, without reloading the ROM. The first change may briefly prepare GPU resources while paused; the selected resolution takes effect when gameplay resumes.
 
+**Draw distance** is a global setting with **Default** and **Extended (experimental)** options, also available live in the pause menu. Default preserves original behaviour. The first extended profile only increases the coin-formation spawn/despawn radius in **Super Mario 64 USA Rev 0**; it is not a general renderer distance multiplier. Other objects and unsupported games remain unchanged. The option has been tested on PS4.
+
 ## Cheats (experimental)
 
 NPS64 includes the Mupen64Plus GameShark database and selects entries using the ROM header CRC and country, not its filename. Open **Game settings → Cheats** from the library, or **Cheats** in the **L3 + R3** pause menu. Press **X** to toggle a code, **L1/R1** to change pages, **Square** to disable all and **Circle** to return. In gameplay, **R2** acts as the GameShark button for codes that require it.

@@ -81,6 +81,8 @@ Experimentelles Breitbild unterstützt derzeit **Super Mario 64 USA Rev 0** und 
 
 Die interne Auflösung **nativ / 2×** lässt sich ebenfalls direkt im Pausenmenü wechseln, ohne die ROM neu zu laden. Beim ersten Wechsel können kurz GPU-Ressourcen vorbereitet werden; die Auswahl gilt beim Fortsetzen.
 
+Die **Sichtweite** wird global eingestellt: **Standard** oder **Erweitert (experimentell)**, auch während des Spiels im Pausenmenü. Das erste Profil vergrößert ausschließlich den Ein- und Ausblendradius der Münzformationen in **Super Mario 64 USA Rev 0**. Andere Objekte und Spiele bleiben unverändert. Diese Option wurde auf der PS4 getestet.
+
 ## Cheats (experimentell)
 
 NPS64 enthält die GameShark-Datenbank von Mupen64Plus. Einträge werden anhand von Header-CRC und Ländercode gewählt, nicht anhand des Dateinamens. Öffne **Spieleinstellungen → Cheats** in der Bibliothek oder **Cheats** im **L3 + R3**-Pausenmenü. Mit **X** schaltest du einen Code um, mit **L1/R1** wechselst du die Seite, **Quadrat** deaktiviert alle und **Kreis** führt zurück. Im Spiel dient **R2** als GameShark-Taste für entsprechende Codes.

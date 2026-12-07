@@ -233,8 +233,8 @@ void library_ui_settings(const char *heading,const char *subtitle,const char *co
     library_sidebar(true,focus,side,accent);
     text(232,33,heading,2,0xfff3f6fb,1000);text(234,88,subtitle,0,0xff94a5bf,985);
     for(unsigned i=0;i<count;i++) {
-        int y=155+(int)i*(count>8?42:48);bool active=!focus && i==selected;
-        rounded_box(232,y,1004,count>8?38:42,8,active?0xff1f2b3a:0xff161c24,active?accent:0xff232b36,1);
+        int y=155+(int)i*(count>10?35:count>8?42:48);bool active=!focus && i==selected;
+        rounded_box(232,y,1004,count>10?31:count>8?38:42,8,active?0xff1f2b3a:0xff161c24,active?accent:0xff232b36,1);
         if(active)box(232,y+5,3,count>8?28:32,accent);
         text(250,y+5,labels[i],1,active?0xffffffff:0xffd4deeb,960);
     }
@@ -488,8 +488,8 @@ void library_ui_pause(const char *const *labels,unsigned count,unsigned selected
     box(298,80,684,3,accent);
     text(326,103,nps64_tr("Pausa"),2,0xfff3f6fb,620);
     for(unsigned i=0;i<count;i++){
-        int y=144+(int)i*(count>10?32:count>7?36:46);
-        if(i==selected){rounded_box(318,y,644,count>10?28:count>7?32:42,8,0xff1f2b3a,accent,1);box(318,y+4,3,count>10?20:count>7?24:34,accent);}
+        int y=144+(int)i*(count>11?29:count>10?32:count>7?36:46);
+        if(i==selected){rounded_box(318,y,644,count>11?26:count>10?28:count>7?32:42,8,0xff1f2b3a,accent,1);box(318,y+4,3,count>11?18:count>10?20:count>7?24:34,accent);}
         text(336,y+6,labels[i],1,i==selected?0xffffffff:0xffcbd7e7,610);
     }
     char line[128];snprintf(line,sizeof(line),nps64_tr("Ranura %u / 7"),slot);text(326,533,line,0,0xff94a5bf,150);

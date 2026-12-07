@@ -31,10 +31,11 @@ extern int nps64_parallel_resolution(unsigned) __attribute__((weak));
 #endif
 #ifdef NPS64_UPDATES
 #include "updater.h"
-#define PAUSE_CHOICES 11
+#define PAUSE_BASE_CHOICES 11
 #else
-#define PAUSE_CHOICES 10
+#define PAUSE_BASE_CHOICES 10
 #endif
+#define PAUSE_CHOICES (PAUSE_BASE_CHOICES+1)
 #ifdef NPS64_HLE_GAME
 #include "hle_game_geometry.h"
 #include "hle_game_material.h"
@@ -108,6 +109,10 @@ static bool game_test_limit_reached;
 static unsigned slot,pause_selected,theme;
 static bool widescreen;
 static unsigned aspect_mode;
+static bool distance_supported;
+static int distance_status;
+extern void nps64_draw_distance_set(int,int) __attribute__((weak));
+extern int nps64_draw_distance_update(void) __attribute__((weak));
 static const Nps64WideProfile *wide_profile,*editing_wide_profile;
 static unsigned controller_pak; /* 0 Rumble Pak, 1 Memory Pak, 2 none. */
 static bool input_test;
@@ -710,6 +715,18 @@ static void config_save(void) {
     preferences.theme=theme;
     if(!nps64_settings_save(CONFIG_PATH,&preferences))notify(nps64_tr("No se pudo guardar configuracion"));
 }
+static const char *distance_label(void){return preferences.draw_distance?nps64_tr("Ampliada (experimental)"):nps64_tr("Predeterminada");}
+static void distance_apply(void){
+    if(!distance_supported||!nps64_draw_distance_update)return;
+    int status=nps64_draw_distance_update();
+    if(status!=distance_status){distance_status=status;nps64_log("[draw-distance] mode=%u supported=1 status=%d frame=%llu\n",preferences.draw_distance,status,(unsigned long long)core_frames);}
+}
+static void distance_change(void){
+    preferences.draw_distance^=1;config_save();
+    if(nps64_draw_distance_set)nps64_draw_distance_set(distance_supported,preferences.draw_distance);
+    distance_status=0;distance_apply();
+    notify(nps64_tr(distance_supported?"Distancia aplicada al continuar":"Distancia guardada; solo juegos compatibles"));
+}
 static bool game_config_save(void) {
     Nps64GameSettings s={aspect_mode,filtered_vi,slot,controller_pak,resolution_next};
     bool saved=nps64_game_settings_save(GAME_SETTINGS_DIR,current.key,&s);
@@ -797,6 +814,7 @@ static void cheats_input(unsigned pressed){
 }
 static bool start_game_impl(void) {
     if(platform_ui_sound)platform_ui_sound(false);
+    distance_supported=false;if(nps64_draw_distance_set)nps64_draw_distance_set(0,0);
     nps64_ui_suspend();
 #ifdef NPS64_GPU_GAME_TEST
     if(setenv("NPS64_PIPELINE_CACHE_DIR",DATA_ROOT "/pipeline-cache",1))return false;
@@ -888,6 +906,10 @@ static bool start_game_impl(void) {
         nps64_widescreen_enable(aspect_mode==NPS64_ASPECT_EXPERIMENTAL);
     }
     nps64_log("[widescreen] mode=%u supported=%u profile=%s live=1\n",aspect_mode,wide_profile!=NULL,wide_profile?wide_profile->name:"none");
+    const Nps64WideProfile *distance_profile=nps64_wide_probe(current.path);
+    distance_supported=nps64_draw_distance_set&&nps64_draw_distance_update&&distance_profile&&distance_profile->crc1==0x635a2bff&&distance_profile->crc2==0x8b022326;
+    distance_status=0;if(nps64_draw_distance_set)nps64_draw_distance_set(distance_supported,preferences.draw_distance);
+    nps64_log("[draw-distance] mode=%u supported=%u profile=%s global=1\n",preferences.draw_distance,distance_supported,distance_supported?"SM64 USA rev0 coin formations":"none");
     if(nps64_cheat_button)nps64_cheat_button(0);
     cheat_screen=false;
     nps64_log("[cheats] matched=%u enabled=%u identity=%s database_ok=%u\n",game_cheats.count,nps64_cheats_enabled(&game_cheats),game_cheats.identity,cheat_database_ok);
@@ -932,6 +954,7 @@ static void stop_game(void) {
     platform_rumble_clear();
     cheat_screen=false;if(nps64_cheat_button)nps64_cheat_button(0);
     nps64_ui_resume();
+    if(nps64_draw_distance_set)nps64_draw_distance_set(0,0);distance_supported=false;
     bool saved=save_ram(); retro_unload_game(); nps64_gpu_destroy_context(); retro_deinit(); nps64_gpu_close();use_gpu=false; running=false; paused=false; native_borrowed=NULL;native_width=native_height=0;platform_audio_clear();
 #ifdef NPS64_GPU_PRESENT_TEST
     gpu_prepared=gpu_fresh=false;
@@ -968,7 +991,7 @@ static void game_hud_draw(void) {
 static const char *hud_label(void) {return preferences.hud_mode==0?nps64_tr("Informacion en juego: oculta"):preferences.hud_mode==1?nps64_tr("Informacion en juego: FPS"):nps64_tr("Informacion en juego: FPS y detalles");}
 static void settings_draw(void) {
     char update[160];const char *status=current_message(update,sizeof update);
-    char rows[10][128];const char *labels[10];unsigned count=settings_page==2?9:10;
+    char rows[11][128];const char *labels[11];unsigned count=settings_page==2?9:11;
     Nps64GameSettings *g=settings_page==2?&editing_game:&preferences.defaults;
     if(settings_page==2) {
         snprintf(rows[0],128,nps64_tr("Aspecto: %s"),aspect_label(g->aspect));
@@ -990,7 +1013,8 @@ static void settings_draw(void) {
         snprintf(rows[7],128,"%s",nps64_tr("Actualizar caratulas"));
 #endif
         snprintf(rows[8],128,nps64_tr("Idioma: %s"),nps64_language_name(preferences.language));
-        snprintf(rows[9],128,"%s",nps64_tr("Volver a biblioteca"));
+        snprintf(rows[9],128,nps64_tr("Distancia de dibujado: %s"),distance_label());
+        snprintf(rows[10],128,"%s",nps64_tr("Volver a biblioteca"));
     }
     for(unsigned i=0;i<count;i++)labels[i]=rows[i];
 #ifdef NPS64_HD_UI
@@ -1098,11 +1122,12 @@ static void pause_draw(void) {
 #endif
     char aspect_row[128];snprintf(aspect_row,sizeof aspect_row,nps64_tr("Aspecto: %s"),aspect_label(aspect_mode));
     char resolution_label[96];snprintf(resolution_label,sizeof(resolution_label),nps64_tr("Resolucion: %s"),resolution_mode?"2x":nps64_tr("nativa"));
+    char distance_row[128];snprintf(distance_row,sizeof distance_row,nps64_tr("Distancia de dibujado: %s"),distance_label());
     const char *labels[]={nps64_tr("Continuar"),nps64_tr("Guardar estado"),nps64_tr("Cargar estado"),aspect_row,nps64_tr("Volver a biblioteca"),filtered_vi?nps64_tr("Filtro VI: preciso"):nps64_tr("Filtro VI: rapido")
 #ifdef NPS64_UPDATES
         ,nps64_tr("Buscar actualizaciones")
 #endif
-        ,nps64_tr("Trucos"),resolution_label,hud_label(),controller_pak==0?nps64_tr("Accesorio: Rumble Pak"):controller_pak==1?nps64_tr("Accesorio: Memory Pak"):nps64_tr("Accesorio: ninguno")
+        ,nps64_tr("Trucos"),resolution_label,hud_label(),controller_pak==0?nps64_tr("Accesorio: Rumble Pak"):controller_pak==1?nps64_tr("Accesorio: Memory Pak"):nps64_tr("Accesorio: ninguno"),distance_row
     };
 #ifdef NPS64_HD_UI
     char updates[160]="";
@@ -1150,21 +1175,21 @@ int main(void) {
     nps64_log("NPS64 by lTunix " NPS64_VERSION "; Vulkan; synchronous FullSync; audio recovery; no session cap\n");
 #elif defined(NPS64_GPU_GAME_TEST)
     nps64_log_init(DATA_ROOT "/vulkan-game-test.log");
-    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.74.log");
-    nps64_log("NPS64 Vulkan Game Test 00.74; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
+    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.75.log");
+    nps64_log("NPS64 Vulkan Game Test 00.75; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
 #else
     nps64_log_init(DATA_ROOT "/nps64.log");
 #endif
 #if defined(NPS64_GPU_GAME_TEST)
     nps64_log("[gpu] physical compute probes passed; game workloads still experimental\n");
 #elif defined(NPS64_HLE_GAME)
-    nps64_log("NPS64 00.74 Ari64 / Angrylion + Vulkan game geometry sequence\n");
+    nps64_log("NPS64 00.75 Ari64 / Angrylion + Vulkan game geometry sequence\n");
 #elif defined(NPS64_GPU_EXPERIMENTAL)
-    nps64_log("NPS64 00.74 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
+    nps64_log("NPS64 00.75 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
 #elif defined(NPS64_GPU) && defined(__ORBIS__)
-    nps64_log("NPS64 00.74 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
+    nps64_log("NPS64 00.75 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
 #elif defined(NPS64_GPU)
-    nps64_log("NPS64 00.74 core 890323d Ari64 / Vulkan + Angrylion\n");
+    nps64_log("NPS64 00.75 core 890323d Ari64 / Vulkan + Angrylion\n");
 #else
 #ifdef NPS64_CPU_RDP_PGO
     nps64_log("NPS64 by lTunix " NPS64_VERSION " CPU ONLY core 890323d Ari64 / Angrylion PGO\n");
@@ -1313,7 +1338,7 @@ int main(void) {
                 menu_draw();goto present_frame;
             }
             if(settings_page) {
-                unsigned count=settings_page==2?9:10;
+                unsigned count=settings_page==2?9:11;
                 if(pressed&BTN_UP)settings_row=(settings_row+count-1)%count;
                 if(pressed&BTN_DOWN)settings_row=(settings_row+1)%count;
                 if(pressed&BTN_BACK){settings_page=0;sidebar_selected=0;}
@@ -1345,7 +1370,8 @@ int main(void) {
                         if((pressed&BTN_CONFIRM)&&settings_row==7){covers_refresh();notify(nps64_tr("Caratulas actualizadas"));}
 #endif
                         if(settings_row==8){preferences.language=(preferences.language+((pressed&BTN_LEFT)?NPS64_LANGUAGE_COUNT-1:1))%NPS64_LANGUAGE_COUNT;nps64_language_set(preferences.language);config_save();notify(nps64_tr("Idioma cambiado"));}
-                        if((pressed&BTN_CONFIRM)&&settings_row==9){settings_page=0;sidebar_selected=0;}
+                        if(settings_row==9)distance_change();
+                        if((pressed&BTN_CONFIRM)&&settings_row==10){settings_page=0;sidebar_selected=0;}
                     }
                 }
                 if(pressed&BTN_EXIT)quit_requested=true;
@@ -1433,17 +1459,18 @@ int main(void) {
 #endif
                 if(pressed&BTN_UP) pause_selected=(pause_selected+PAUSE_CHOICES-1)%PAUSE_CHOICES;
                 if(pressed&BTN_DOWN) pause_selected=(pause_selected+1)%PAUSE_CHOICES;
-                if((pressed&BTN_LEFT)&&pause_selected!=PAUSE_CHOICES-3&&pause_selected!=PAUSE_CHOICES-4&&pause_selected!=3) {slot=(slot+7)%8;game_config_save();}
-                if((pressed&BTN_RIGHT)&&pause_selected!=PAUSE_CHOICES-3&&pause_selected!=PAUSE_CHOICES-4&&pause_selected!=3) {slot=(slot+1)%8;game_config_save();}
+                if((pressed&BTN_LEFT)&&pause_selected!=PAUSE_BASE_CHOICES-3&&pause_selected!=PAUSE_BASE_CHOICES-4&&pause_selected!=3&&pause_selected!=PAUSE_CHOICES-1) {slot=(slot+7)%8;game_config_save();}
+                if((pressed&BTN_RIGHT)&&pause_selected!=PAUSE_BASE_CHOICES-3&&pause_selected!=PAUSE_BASE_CHOICES-4&&pause_selected!=3&&pause_selected!=PAUSE_CHOICES-1) {slot=(slot+1)%8;game_config_save();}
                 if(pause_selected==3&&(pressed&(BTN_LEFT|BTN_RIGHT)))aspect_change((pressed&BTN_LEFT)!=0);
+                if(pause_selected==PAUSE_CHOICES-1&&(pressed&(BTN_CONFIRM|BTN_LEFT|BTN_RIGHT)))distance_change();
                 if(pressed&BTN_BACK) paused=false;
-                if(pause_selected==PAUSE_CHOICES-3 && (pressed&(BTN_CONFIRM|BTN_LEFT|BTN_RIGHT))) {
+                if(pause_selected==PAUSE_BASE_CHOICES-3 && (pressed&(BTN_CONFIRM|BTN_LEFT|BTN_RIGHT))) {
                     resolution_change();
                 }
                 if(pressed&BTN_CONFIRM) {
-                    if(pause_selected==PAUSE_CHOICES-4)open_cheats();
-                    else if(pause_selected==PAUSE_CHOICES-1) {controller_pak=(controller_pak+1)%3;options_dirty=true;platform_rumble_clear();game_config_save();notify(nps64_tr("Accesorio cambiado para los cuatro mandos"));}
-                    else if(pause_selected==PAUSE_CHOICES-2){preferences.hud_mode=(preferences.hud_mode+1)%3;config_save();}
+                    if(pause_selected==PAUSE_BASE_CHOICES-4)open_cheats();
+                    else if(pause_selected==PAUSE_BASE_CHOICES-1) {controller_pak=(controller_pak+1)%3;options_dirty=true;platform_rumble_clear();game_config_save();notify(nps64_tr("Accesorio cambiado para los cuatro mandos"));}
+                    else if(pause_selected==PAUSE_BASE_CHOICES-2){preferences.hud_mode=(preferences.hud_mode+1)%3;config_save();}
                     else if(pause_selected==0) paused=false;
                     else if(pause_selected==1) state_action(false);
                     else if(pause_selected==2) state_action(true);
@@ -1478,7 +1505,7 @@ int main(void) {
                 nps64_hle_geometry_capture_textures(hle_continuous);
                 nps64_hle_geometry_begin();
 #endif
-                retro_run();
+                distance_apply();retro_run();
                 core_elapsed=platform_time()-core_start;
                 if(core_frames<3 || (use_gpu && getenv("NPS64_GPU_API_TRACE"))) nps64_log("[run] frame=%llu end video=%d\n",(unsigned long long)core_frames,first_video);
                 core_frames++;

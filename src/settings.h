@@ -4,7 +4,7 @@
 #include <stdbool.h>
 enum {NPS64_ASPECT_NATIVE,NPS64_ASPECT_STRETCHED,NPS64_ASPECT_EXPERIMENTAL,NPS64_ASPECT_COUNT};
 typedef struct {unsigned aspect;bool filtered_vi;unsigned slot,controller_pak,resolution;} Nps64GameSettings;
-typedef struct {unsigned theme,hud_mode,language;Nps64GameSettings defaults;} Nps64AppSettings;
+typedef struct {unsigned theme,hud_mode,language,draw_distance;Nps64GameSettings defaults;} Nps64AppSettings;
 void nps64_settings_defaults(Nps64AppSettings*);
 bool nps64_settings_load(const char*,Nps64AppSettings*);
 bool nps64_settings_save(const char*,const Nps64AppSettings*);

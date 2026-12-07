@@ -95,6 +95,8 @@ El widescreen experimental admite por ahora **Super Mario 64 USA Rev 0** y **Sup
 
 La **resolución interna nativa / 2×** también cambia en vivo desde la pausa, sin recargar la ROM. El primer cambio puede preparar brevemente los recursos de GPU mientras el juego está pausado; se muestra la nueva resolución al continuar.
 
+**Distancia de dibujado** es un ajuste global con **Predeterminada** y **Ampliada (experimental)**, disponible también en vivo desde el menú de pausa. Predeterminada conserva el comportamiento original. El primer perfil ampliado solo aumenta el radio de aparición/desaparición de las formaciones de monedas de **Super Mario 64 USA Rev 0**; no es un multiplicador general del renderizador. Los demás objetos y juegos no compatibles mantienen su comportamiento. La opción se ha probado en PS4.
+
 ## Trucos (experimental)
 
 NPS64 incluye la base GameShark de Mupen64Plus y busca códigos por CRC de cabecera y región de la ROM, no por nombre de archivo. Abre **Ajustes del juego → Trucos** desde la biblioteca o **Trucos** en la pausa **L3 + R3**. **X** activa/desactiva, **L1/R1** cambia de página, **Cuadrado** desactiva todos y **Círculo** vuelve. Durante la partida, **R2** funciona como botón GameShark para los códigos que lo requieran.

@@ -32,6 +32,10 @@ void platform_exit(void){platform_closed=true;}
 int __wrap_nps64_widescreen_enable(int enabled){wide_enabled=enabled;wide_toggles++;return 1;}
 void __wrap_retro_cheat_reset(void){}
 void __wrap_retro_cheat_set(unsigned index,bool enabled,const char *code){(void)index;if(enabled){assert(nps64_cheat_code_valid(code));cheat_enables++;}else{assert(!code);cheat_disables++;}}
+static bool distance_api_supported,distance_api_expanded;
+static unsigned distance_api_calls;
+void nps64_draw_distance_set(int supported,int expanded){distance_api_supported=supported!=0;distance_api_expanded=expanded!=0;}
+int nps64_draw_distance_update(void){distance_api_calls++;return distance_api_supported?1:0;}
 static uint32_t fb[SCREEN_W*SCREEN_H];static double now;static unsigned tick;static bool covers_paused;static unsigned hud_lines,detail_lines;
 void covers_init(void){} void covers_shutdown(void){} void covers_refresh(void){}
 void covers_set_paused(bool p){covers_paused=p;}
@@ -89,14 +93,15 @@ void platform_poll(Input p[4]){
  case 26: p[0].buttons=BTN_DOWN;break;
  case 28: p[0].buttons=BTN_DOWN;break;
  case 30:screenshot("build/settings-pause.ppm");assert(pause_selected==3);p[0].buttons=BTN_CONFIRM;break;
- case 31:use_gpu=true;pause_selected=PAUSE_CHOICES-3;p[0].buttons=BTN_RIGHT;break;
- case 32:assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2);use_gpu=false;pause_selected=3;assert(!widescreen);p[0].buttons=BTN_DOWN;break;
- case 34:p[0].buttons=BTN_CONFIRM;break;
+ case 31:use_gpu=true;pause_selected=PAUSE_BASE_CHOICES-3;p[0].buttons=BTN_RIGHT;break;
+ case 32:assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2);use_gpu=false;assert(!widescreen);break;
+ case 33:pause_selected=PAUSE_CHOICES-1;p[0].buttons=BTN_RIGHT;break;
+ case 34:assert(preferences.draw_distance==1);pause_selected=4;p[0].buttons=BTN_CONFIRM;break;
  case 36:assert(!running&&!covers_paused);assert(!strcmp(message,nps64_tr("Partida guardada. Selecciona otro juego")));p[0].buttons=BTN_GAME_SETTINGS;break;
  case 38:assert(!editing_game.aspect&&editing_game.resolution==1);p[0].buttons=BTN_BACK;break;
  case 40:p[0].buttons=BTN_UPDATE;break;
- case 42:assert(settings_page==1&&!sidebar_focus);break;
- case 44:break;
+ case 42:assert(settings_page==1&&!sidebar_focus&&preferences.draw_distance==1);settings_row=9;p[0].buttons=BTN_LEFT;break;
+ case 44:assert(preferences.draw_distance==0);settings_row=9;p[0].buttons=BTN_CONFIRM;break;
  case 46:assert(settings_page==1&&!sidebar_focus);assert(preferences.language==NPS64_LANG_ENGLISH);settings_row=8;p[0].buttons=BTN_CONFIRM;break;
  case 48:
   for(unsigned lang=0;lang<NPS64_LANGUAGE_COUNT;lang++){
@@ -114,7 +119,7 @@ void platform_poll(Input p[4]){
  case 60:assert(!cheat_screen);p[0].buttons=BTN_BACK;break;
  case 62:p[0].buttons=BTN_CONFIRM;break;
  case 64:assert(running&&cheat_enables==1);p[0].buttons=BTN_PAUSE;break;
- case 66:screenshot("build/pause-cheats-entry.ppm");pause_selected=PAUSE_CHOICES-4;p[0].buttons=BTN_CONFIRM;break;
+ case 66:screenshot("build/pause-cheats-entry.ppm");pause_selected=PAUSE_BASE_CHOICES-4;p[0].buttons=BTN_CONFIRM;break;
  case 68:assert(cheat_screen&&paused&&game_cheats.items[1].enabled);screenshot("build/cheats-pause.ppm");p[0].buttons=BTN_SCAN;break;
  case 70:assert(!nps64_cheats_enabled(&game_cheats)&&cheat_disables==1);p[0].buttons=BTN_BACK;break;
  case 72:p[0].buttons=BTN_BACK;break;
@@ -160,6 +165,13 @@ int main(void){
  preferences.hud_mode=1;game_hud_draw();assert(hud_lines==1&&detail_lines==0);
  preferences.hud_mode=2;game_hud_draw();assert(hud_lines==2&&detail_lines==1);free(native_frame);native_frame=NULL;
  assert(platform_closed);assert(insertion_plays==2);
+ {unsigned old_slot=slot;uint64_t old_frames=core_frames;unsigned old_cheats=game_cheats.count;unsigned mode=preferences.draw_distance;
+  distance_supported=true;distance_change();assert(preferences.draw_distance==(mode^1)&&distance_api_supported&&distance_api_expanded==(mode==0));
+  assert(distance_api_calls&&slot==old_slot&&core_frames==old_frames&&game_cheats.count==old_cheats);
+  Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.draw_distance==preferences.draw_distance);
+  distance_change();assert(preferences.draw_distance==mode);distance_supported=false;
+ }
+
  use_gpu=true;resolution_mode=resolution_next=0;uint64_t frames_before=core_frames;
  resolution_change();assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2&&options_dirty&&core_frames==frames_before);
  resolution_fail=true;resolution_change();assert(resolution_mode==1&&resolution_next==1);

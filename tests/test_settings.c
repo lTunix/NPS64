@@ -43,5 +43,10 @@ int main(void){
  for(unsigned i=0;i<3;i++){write_cfg(gamepath,game_versions[i]);assert(nps64_game_settings_load(dir,b,&app.defaults,&gb));assert(gb.aspect==(i==2?NPS64_ASPECT_EXPERIMENTAL:NPS64_ASPECT_STRETCHED));}
  const char *bad_aspect[]={"NPS64GAME1 2 1 0 0","NPS64GAME2 2 1 0 0 1","NPS64GAME3 3 1 0 0 1","NPS64GAME3 -1 1 0 0 1","NPS64GAME3 2 1 0 0 1 trailing"};
  for(unsigned i=0;i<sizeof bad_aspect/sizeof *bad_aspect;i++){write_cfg(gamepath,bad_aspect[i]);assert(!nps64_game_settings_load(dir,b,&app.defaults,&gb)&&gb.aspect==NPS64_ASPECT_NATIVE);}
+ app.language=0;app.draw_distance=1;assert(nps64_settings_save(path,&app));assert(nps64_settings_load(path,&loaded)&&loaded.draw_distance==1);
+ app.draw_distance=2;assert(!nps64_settings_save(path,&app));
+ write_cfg(path,"NPS64CFG6 1 2 3 1 0 1 3");assert(nps64_settings_load(path,&loaded)&&loaded.language==3&&loaded.draw_distance==0);
+ const char *bad_distance[]={"NPS64CFG7 0 2 0 1 0 1 0 2","NPS64CFG7 0 2 0 1 0 1 0","NPS64CFG7 0 2 0 1 0 1 0 1 garbage"};
+ for(unsigned i=0;i<3;i++){write_cfg(path,bad_distance[i]);assert(!nps64_settings_load(path,&loaded)&&loaded.draw_distance==0);}
  unlink(gamepath);rmdir(dir);unlink(path);rmdir(root);puts("PASS settings: migration, HUD, per-ROM isolation, reset and malformed input");return 0;
 }
