@@ -154,6 +154,8 @@ def main():
     patch_boot(core)
     from patch_next_rom_compat import patch as patch_rom_compat
     patch_rom_compat(core)
+    from patch_next_widescreen import patch as patch_widescreen
+    patch_widescreen(core)
     if args.hle:
         from patch_next_hle import patch as patch_hle
         patch_hle(core, reference_build / 'core')

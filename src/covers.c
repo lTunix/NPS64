@@ -148,20 +148,20 @@ static void *worker(void *unused){
         bool match=resolve_job(&job);
         bool verified=image&&match&&cover_source_matches(job.name,job.filename);
         if(image){finish(&job,image);if(verified||!match)continue;}
-        pthread_mutex_lock(&mutex);bool online=network_started&&match&&!missed(job.name)&&job_slot(&job);
-        if(online){prune(downloads,&download_count);if(download_count<8){downloads[download_count++]=job;pthread_cond_signal(&network_ready);}else online=false;}
-        pthread_mutex_unlock(&mutex);if(!online)finish(&job,NULL);
+        pthread_mutex_lock(&mutex);bool queue_full=false;bool online=network_started&&match&&!missed(job.name)&&job_slot(&job);
+        if(online){prune(downloads,&download_count);if(download_count<8){downloads[download_count++]=job;pthread_cond_signal(&network_ready);}else{online=false;queue_full=true;}}
+        pthread_mutex_unlock(&mutex);if(!online){if(queue_full){pthread_mutex_lock(&mutex);Slot *slot=job_slot(&job);if(slot)slot->attempted=true;pthread_mutex_unlock(&mutex);}else finish(&job,NULL);}
     }
     return NULL;
 }
 static CoverImage *download_cover(const Job *job){
-    double deadline=platform_time()+6.;
-    for(unsigned source=0;source<2&&!stopping()&&platform_time()<deadline;source++){
+    for(unsigned source=0;source<2&&!stopping();source++){
+        double deadline=platform_time()+8.;
         char url[1024];CoverImage *image=NULL;
         if(!(source?cover_url_fallback(job->filename,url,sizeof url):cover_url(job->filename,url,sizeof url)))break;
         Nps64Http http;int status=0;
         if(nps64_http_init(&http))break;
-        if(!nps64_http_set_timeout(&http,3000000)&&!nps64_http_open(&http,url,&status)&&status==200){
+        if(!nps64_http_set_timeout(&http,5000000)&&!nps64_http_open(&http,url,&status)&&status==200){
             unsigned char *data=malloc(LIMIT+1);size_t used=0;bool ok=data!=NULL;
             while(ok&&!stopping()){
                 if(platform_time()>deadline){ok=false;break;}
@@ -176,6 +176,7 @@ static CoverImage *download_cover(const Job *job){
             }free(data);
         }
         nps64_http_term(&http);if(image)return image;
+        nps64_log("[covers] miss name=%s file=%s src=%u status=%d\n",job->name,job->filename,source,status);
     }
     return NULL;
 }

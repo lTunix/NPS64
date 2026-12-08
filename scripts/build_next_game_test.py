@@ -46,7 +46,7 @@ def main():
              '-DNPS64_IMAGE_SMOOTH_TEST', '-DNPS64_INTERNAL_2X_TEST', '-DNPS64_GPU_BORROW_TEST',
              '-DNPS64_AUDIO_DIRECT_TEST', '-DNPS64_AUDIO_RECOVERY_TEST', '-DNPS64_HD_UI',
              '-DNPS64_THREAD_PLACEMENT',
-             '-DNPS64_UI_VERSION="Next 00.26"', '-std=c11', '-O3', '-march=btver2', '-mtune=btver2',
+             '-DNPS64_UI_VERSION="Next 00.29"', '-std=c11', '-O3', '-march=btver2', '-mtune=btver2',
              '-Wall', '-Wextra', '-Werror', '-I' + str(ROOT / 'src'),
              '-I' + str(core / 'libretro-common/include'), '-I' + str(core / 'mupen64plus-core/src/api'),
              '-I' + str(core / 'mupen64plus-video-paraLLEl/parallel-rdp/vulkan-headers/include')]
@@ -63,10 +63,10 @@ def main():
     # These hooks belong to the old HLE core and are intentionally absent in
     # Next. Resolve their addresses to NULL, preserving the frontend's normal
     # feature checks instead of supplying fake successful implementations.
-    absent_hooks = ['nps64_cheat_button', 'nps64_core_game_profile', 'nps64_draw_distance_set',
+    absent_hooks = ['nps64_core_game_profile', 'nps64_draw_distance_set',
                     'nps64_draw_distance_update', 'nps64_hle_cpu_perf_take', 'nps64_hle_detail_take',
                     'nps64_hle_stream_fallback_take', 'nps64_parallel_perf_take',
-                    'nps64_parallel_stage_log', 'nps64_widescreen_enable']
+                    'nps64_parallel_stage_log']
     if manifest.get('hle_graphics'):
         absent_hooks = [name for name in absent_hooks if name not in ['nps64_hle_cpu_perf_take', 'nps64_hle_stream_fallback_take']]
     with (build / 'build.log').open('w') as log:

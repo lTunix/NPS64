@@ -488,9 +488,12 @@ void library_ui_pause(const char *const *labels,unsigned count,unsigned selected
     box(298,80,684,3,accent);
     text(326,103,nps64_tr("Pausa"),2,0xfff3f6fb,620);
     for(unsigned i=0;i<count;i++){
-        int y=144+(int)i*(count>11?29:count>10?32:count>7?36:46);
-        if(i==selected){rounded_box(318,y,644,count>11?26:count>10?28:count>7?32:42,8,0xff1f2b3a,accent,1);box(318,y+4,3,count>11?18:count>10?20:count>7?24:34,accent);}
-        text(336,y+6,labels[i],1,i==selected?0xffffffff:0xffcbd7e7,610);
+        int step=count>11?31:count>10?33:count>7?36:46;
+        int box_h=count>11?28:count>10?30:count>7?33:42;
+        int y=142+(int)i*step;
+        int text_y=y+(box_h-22)/2;
+        if(i==selected){rounded_box(318,y,644,box_h,8,0xff1f2b3a,accent,1);box(318,y+4,3,box_h-8,accent);}
+        text(336,text_y,labels[i],1,i==selected?0xffffffff:0xffcbd7e7,610);
     }
     char line[128];snprintf(line,sizeof(line),nps64_tr("Ranura %u / 7"),slot);text(326,533,line,0,0xff94a5bf,150);
     button_icon(496,530,KEY_LEFT,0xff94a5bf);hint(530,530,KEY_RIGHT,nps64_tr("Cambiar ranura"),0xff94a5bf);

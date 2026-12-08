@@ -97,9 +97,10 @@ static bool match_region(const char *catalog,const char *rom,unsigned wanted,cha
     for(const char *p=catalog;*p;){
         const char *end=strchr(p,'\n');size_t n=end?(size_t)(end-p):strlen(p);while(n&&p[n-1]=='\r')n--;char line[256],key[256];
         if(n>0&&n<sizeof line&&n<cap){memcpy(line,p,n);line[n]=0;normalized(line,key);
-            if(!strstr(line,"(Debug)")&&!strstr(line,"(Beta")&&!strstr(line,"(Proto")&&!strstr(line,"(Demo)")&&!strstr(line,"(Kiosk)" )&&!strcmp(target,key)){
+            if(!strstr(line,"(Debug")&&!strstr(line,"(Beta")&&!strstr(line,"(Proto")&&!strstr(line,"(Demo)")&&!strstr(line,"(Kiosk)" )&&!strcmp(target,key)){
                 unsigned r=regions(line),lang=languages(line);if(!lang)lang=inferred_language(r);
                 int score=(r&US?100:r&EU?90:r&JP?50:0)+(strstr(line,"(Rev")?0:2);
+                if(strstr(line,"(GameCube)")||strstr(line,"(Wii Virtual Console)"))score-=200;
                 if(wanted&&r==wanted)score+=1000;else if(r&wanted)score+=900;
                 else if((wanted&european)&&(r&european))score+=((wanted&~EU)&&(r&EU))?700:300;
                 if((wanted&AU)&&(r&EU))score+=500;

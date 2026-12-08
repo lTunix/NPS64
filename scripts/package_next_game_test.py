@@ -83,7 +83,7 @@ def main():
         run(['python3', ROOT / 'scripts/check_elf.py', build])
         run(['python3', ROOT / 'scripts/check_gpu_boot.py', build / 'nps64.elf'])
         (stage / 'TEST-NOTES.txt').write_text(
-            'NPS64 Next migration test 00.26. Core: Mupen64Plus-Next, Ari64 x86-64, HLE with paraLLEl-RSP fallback.\n'
+            'NPS64 Next migration test 00.29. Core: Mupen64Plus-Next, Ari64 x86-64, HLE with paraLLEl-RSP fallback.\n'
             'Exact geometry fast paths: guarded triangle specialization, packed CBFD lighting and direct stored-vertex emission.\n'
             'Next RDP boolean values corrected; actual renderer FullSync/VI/native-texture policy checked.\n'
             'Graphics HLE emits host-buffer RDP commands into the validated Vulkan renderer; guest RDRAM is not scratch storage.\n'
@@ -97,7 +97,7 @@ def main():
             'Prior core save states are not loaded. Feature parity is pending. No ROMs included.\n')
         core = Path(manifest['core']['archive']).parent
         shutil.copyfile(core / 'LICENSE', stage / 'MUPEN64PLUS-NEXT-LICENSE.txt')
-        content, title_id, version = 'IV0000-NPSN00064_00-NPS64NEXTTEST000', 'NPSN00064', '00.26'
+        content, title_id, version = 'IV0000-NPSN00064_00-NPS64NEXTTEST000', 'NPSN00064', '00.29'
         assert len(content) == 36
         sfo = stage / 'sce_sys/param.sfo'
         sfo.unlink()
@@ -114,7 +114,7 @@ def main():
         out = build / 'packages'
         out.mkdir(exist_ok=True)
         run([pkgtool, 'pkg_build', 'next.gp4', out], stage)
-        pkg = out / 'NPS64-Next-Game-Test-00.26.pkg'
+        pkg = out / 'NPS64-Next-Game-Test-00.29.pkg'
         (out / (content + '.pkg')).rename(pkg)
         with (build / 'pkg-validation.log').open('w') as validation:
             subprocess.run([str(pkgtool), 'pkg_validate', '--verbose', str(pkg)], env=env, stdout=validation, check=True)
