@@ -156,6 +156,8 @@ def main():
     patch_rom_compat(core)
     from patch_next_widescreen import patch as patch_widescreen
     patch_widescreen(core)
+    from patch_draw_distance import patch as patch_distance
+    patch_distance(core)
     if args.hle:
         from patch_next_hle import patch as patch_hle
         patch_hle(core, reference_build / 'core')
@@ -202,7 +204,7 @@ def main():
                     'target': 'ps4-core-compile-only', 'archive': str(archive), 'sha256': digest,
                     'ps4_validated': False, 'make': args_make,
                     'shader_resource_validation': 'pending', 'frontend_integration': 'pending',
-                    'hle_graphics': args.hle, 'geometry_fast': args.geometry_fast, 'triangle_batch': args.triangle_batch,
+                    'draw_distance': True, 'hle_graphics': args.hle, 'geometry_fast': args.geometry_fast, 'triangle_batch': args.triangle_batch,
                     'triangle_batch_profile_sha256': (core / 'mupen64plus-video-angrylion/.nps64-triangle-batch-profile').read_text().strip() if args.triangle_batch else None,
                     'geometry_profile_sha256': (core / 'mupen64plus-video-angrylion/.nps64-geometry-profile').read_text().strip() if args.geometry_fast else None,
                     'geometry_sources_sha256': hashlib.sha256(b''.join((core / 'mupen64plus-video-angrylion' / name).read_bytes() for name in ['rdp_emit_frontend.c','rdp_emit_rsp.c','nps64_hle_cbfd_direct.h'])).hexdigest() if args.geometry_fast else None,
@@ -237,7 +239,7 @@ def main():
                 'rdp_reference_core_sha256': rdp_reference['core_sha256'] if rdp_reference else None,
                 'rsp_ps4_allocator': args.rsp_ps4_allocator,
                 'compressed_memory': args.compressed_memory,
-                'hle_graphics': args.hle, 'geometry_fast': args.geometry_fast, 'triangle_batch': args.triangle_batch,
+                'draw_distance': True, 'hle_graphics': args.hle, 'geometry_fast': args.geometry_fast, 'triangle_batch': args.triangle_batch,
                     'triangle_batch_profile_sha256': (core / 'mupen64plus-video-angrylion/.nps64-triangle-batch-profile').read_text().strip() if args.triangle_batch else None,
                     'geometry_profile_sha256': (core / 'mupen64plus-video-angrylion/.nps64-geometry-profile').read_text().strip() if args.geometry_fast else None,
                     'geometry_sources_sha256': hashlib.sha256(b''.join((core / 'mupen64plus-video-angrylion' / name).read_bytes() for name in ['rdp_emit_frontend.c','rdp_emit_rsp.c','nps64_hle_cbfd_direct.h'])).hexdigest() if args.geometry_fast else None,

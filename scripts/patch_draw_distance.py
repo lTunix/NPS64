@@ -38,7 +38,8 @@ def patch(path):
     /* NPS64 distance API end */
     '''
     if '/* NPS64 distance API */' not in s:
-        anchor='\nvoid vbo_disable';assert s.count(anchor)==1;s=s.replace(anchor,'\n'+api+anchor)
+        anchor='\nvoid vbo_disable' if '\nvoid vbo_disable' in s else '\nvoid retro_init(void)'
+        assert s.count(anchor)==1;s=s.replace(anchor,'\n'+api+anchor)
     if p.read_text()!=s:p.write_text(s)
     print('Prepared optional SM64 draw distance profile in',root)
 

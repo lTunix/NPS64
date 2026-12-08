@@ -46,6 +46,35 @@ extern void nps64_triangle_stats(uint64_t *,uint64_t *,uint64_t *);
 #ifdef NPS64_NEXT_GEOMETRY_FAST
 extern void nps64_next_geometry_take(uint64_t *,uint64_t *);
 #endif
+extern void nps64_draw_distance_set(int, int) __attribute__((weak));
+extern int nps64_draw_distance_update(void) __attribute__((weak));
+static bool check_distance(void) {
+    if (!nps64_draw_distance_set || !nps64_draw_distance_update) return false;
+    const unsigned char *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    size_t size = retro_serialize_size();
+    void *state = malloc(size);
+    if (!ram || !state) { free(state); return false; }
+    uint32_t spawn, despawn;
+    nps64_draw_distance_set(0, 1);
+    bool ok = nps64_draw_distance_update() == 0;
+    nps64_draw_distance_set(1, 1);
+    ok = ok && nps64_draw_distance_update() == 1;
+    memcpy(&spawn, ram + 0x2abf54, 4); memcpy(&despawn, ram + 0x337990, 4);
+    ok = ok && spawn == 0x3c01457a && despawn == 0x45834000;
+    ok = ok && retro_serialize(state, size);
+    nps64_draw_distance_set(1, 0);
+    ok = ok && nps64_draw_distance_update() == 1;
+    memcpy(&spawn, ram + 0x2abf54, 4); memcpy(&despawn, ram + 0x337990, 4);
+    ok = ok && spawn == 0x3c0144fa && despawn == 0x45034000;
+    ok = ok && retro_unserialize(state, size);
+    ok = ok && nps64_draw_distance_update() == 1;
+    memcpy(&spawn, ram + 0x2abf54, 4); memcpy(&despawn, ram + 0x337990, 4);
+    ok = ok && spawn == 0x3c0144fa && despawn == 0x45034000;
+    nps64_draw_distance_set(0, 0);
+    free(state);
+    fprintf(stderr, "[next-distance] live_enable_disable_and_state_restore=%s\n", ok ? "PASS" : "FAIL");
+    return ok;
+}
 static bool failed;
 /* Optional native profiler hooks; never linked into the console frontend. */
 extern void nps64_jit_profile_reset(void) __attribute__((weak));
@@ -284,6 +313,7 @@ int main(int argc, char **argv) {
         fprintf(stderr,"\n");hash_active=false;
     }
 #endif
+    if (getenv("NPS64_NEXT_TEST_DISTANCE") && !check_distance()) failed = true;
     if(csv && fclose(csv)) failed=true;
     if (!video_frames || !last_pixels || width < 160 || height < 120 ||
         !audio_nonzero || nps64_gpu_failed()) failed = true;

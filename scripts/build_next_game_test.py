@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Link an isolated Next PS4 frontend against the adapted reference core.
 
-This builder deliberately has no release/publish option. Keep the accepted
-ParaLLEl-N64 package until Next has passed hardware and feature validation.
+Public mode retains the original application identity and persistent paths.
+Use only after validating the exact core on hardware; this command never publishes.
 """
 import argparse
 import hashlib
@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--work-dir', type=Path, required=True)
     parser.add_argument('--sdk', type=Path, default=ROOT / 'toolchain/OpenOrbis/PS4Toolchain')
     parser.add_argument('--reference-work', type=Path, default=ROOT.parent / 'xuperPS4/.ps4-work')
+    parser.add_argument('--public-release', action='store_true', help='Link the validated core with public saves and updater')
     args = parser.parse_args()
     core_work, build = args.core_work.resolve(), args.work_dir.resolve()
     manifest = json.loads((core_work / 'manifest.json').read_text())
@@ -46,10 +47,14 @@ def main():
              '-DNPS64_IMAGE_SMOOTH_TEST', '-DNPS64_INTERNAL_2X_TEST', '-DNPS64_GPU_BORROW_TEST',
              '-DNPS64_AUDIO_DIRECT_TEST', '-DNPS64_AUDIO_RECOVERY_TEST', '-DNPS64_HD_UI',
              '-DNPS64_THREAD_PLACEMENT',
-             '-DNPS64_UI_VERSION="Next 00.29"', '-std=c11', '-O3', '-march=btver2', '-mtune=btver2',
+             '-DNPS64_UI_VERSION="Next 00.30"', '-std=c11', '-O3', '-march=btver2', '-mtune=btver2',
              '-Wall', '-Wextra', '-Werror', '-I' + str(ROOT / 'src'),
              '-I' + str(core / 'libretro-common/include'), '-I' + str(core / 'mupen64plus-core/src/api'),
              '-I' + str(core / 'mupen64plus-video-paraLLEl/parallel-rdp/vulkan-headers/include')]
+    if args.public_release:
+        flags += ['-DNPS64_PUBLIC_RELEASE', '-DNPS64_UPDATES']
+        flags = [f for f in flags if not f.startswith('-DNPS64_UI_VERSION=')]
+        flags += ['-DNPS64_UI_VERSION="00.76"']
     if manifest.get('hle_graphics'):
         flags += ['-DNPS64_NEXT_HLE']
     if manifest.get('geometry_fast'):
@@ -58,6 +63,8 @@ def main():
              'update_http_ps4', 'frontend', 'gpu_presenter', 'gpu_vulkan', 'gpu_pipeline_guard',
              'gpu_compile_worker', 'gpu_api_trace', 'gpu_cache_store', 'gpu_recipes',
              'gpu_crashlog', 'sha256', 'gpu_boot', 'platform_ps4', 'storage', 'runtime_ps4', 'log']
+    if args.public_release:
+        units += ['updater', 'update_feed']
     objects = []
     # OpenOrbis create-fself attempts to import undefined weak symbols too.
     # These hooks belong to the old HLE core and are intentionally absent in
@@ -67,6 +74,10 @@ def main():
                     'nps64_draw_distance_update', 'nps64_hle_cpu_perf_take', 'nps64_hle_detail_take',
                     'nps64_hle_stream_fallback_take', 'nps64_parallel_perf_take',
                     'nps64_parallel_stage_log']
+    if manifest.get('draw_distance'):
+        absent_hooks = [name for name in absent_hooks if name not in ['nps64_draw_distance_set', 'nps64_draw_distance_update']]
+    if args.public_release and not manifest.get('draw_distance'):
+        raise SystemExit('Public Next requires the ported draw-distance hooks')
     if manifest.get('hle_graphics'):
         absent_hooks = [name for name in absent_hooks if name not in ['nps64_hle_cpu_perf_take', 'nps64_hle_stream_fallback_take']]
     with (build / 'build.log').open('w') as log:
@@ -95,9 +106,9 @@ def main():
         run(['python3', ROOT / 'scripts/check_gpu_boot.py', build / 'nps64.elf'])
     result = {'core': manifest, 'elf': str(build / 'nps64.elf'),
               'elf_sha256': hashlib.sha256((build / 'nps64.elf').read_bytes()).hexdigest(),
-              'hardware_validated': False, 'save_directory': '/data/NPS64/next-test-saves',
-              'log': '/data/NPS64/next-game-test.log', 'updater_enabled': False,
-              'feature_validation': 'pending', 'public_release': False}
+              'hardware_validated': False, 'save_directory': '/data/NPS64/saves' if args.public_release else '/data/NPS64/next-test-saves',
+              'log': '/data/NPS64/nps64.log' if args.public_release else '/data/NPS64/next-game-test.log', 'updater_enabled': args.public_release,
+              'feature_validation': 'user-confirmed PS4 core; public package integration checked separately' if args.public_release else 'pending', 'public_release': args.public_release}
     (build / 'manifest.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
 

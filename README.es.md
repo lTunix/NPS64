@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-es.svg" alt="Descargar el ultimo PKG" height="44"></a>
-  <a href="docs/RELEASE-00.75.md"><img src="assets/readme/notes-es.svg" alt="Novedades de la version" height="44"></a>
+  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-es.svg" alt="Novedades de la version" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-es.svg" alt="Reportar un error" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-es.svg" alt="Donar con PayPal" height="44"></a>
 </p>
@@ -58,27 +58,23 @@ Los juegos compatibles con Rumble Pak pueden hacer vibrar el mando. Está activa
 
 En la biblioteca, **Options** sale de NPS64; durante la partida conserva su función de Start de Nintendo 64.
 
-## Novedades de 00.75
+## Novedades de 00.76
 
-- Biblioteca renovada con carrusel animado de cartuchos 3D, carátulas integradas y reflejos.
-- Nuevo diseño de fondos, emblema, tarjetas de acciones, menús y botones, adaptado a inglés y español.
-- Navegación por la biblioteca con la cruceta y cambio de página con L1/R1; accesos a ajustes generales y por juego.
-- Las actualizaciones disponibles muestran una ventana para **Descargar** o **Más tarde**. La descarga muestra progreso, permite cancelar y presenta el resultado o la opción de reintentar.
-- El PKG se verifica antes de quedar listo en `/data/pkg`; su instalación sigue siendo manual.
-- Conserva las mejoras de emulación de 00.74. [Notas completas](docs/RELEASE-00.75.md).
+- Integración de Mupen64Plus-Next con recompilación Ari64 y renderizado Vulkan. Las pruebas en PS4 confirman mejoras importantes en Conker’s Bad Fur Day, Army Men y Mario Tennis.
+- Procesamiento gráfico HLE asíncrono y optimización de transformaciones, iluminación y triángulos, manteniendo la sincronización CPU/GPU y una ruta alternativa para microcódigos no compatibles.
+- Biblioteca y menús dibujados con Vulkan, confirmados a 60 FPS en PS4; pila de cartuchos 3D, consola N64 texturizada, animación de inserción, zoom, fundido y sonido.
+- Seis idiomas de interfaz: inglés predeterminado, español, japonés, francés, alemán y portugués de Brasil. Documentación traducida.
+- Carátulas regionales según cada ROM, mejor identificación por nombre, soporte UTF-8 y carátula predeterminada cuando no se encuentra una imagen.
+- Correcciones de arranque de Mario Tennis VC, pantalla ancha experimental y restauración de estados de SM64, alineación del menú de pausa y códigos GameShark.
+- Conserva resolución nativa / 2× en vivo, ajustes por juego, descargas verificadas e identidad original de la app. [Notas completas](docs/RELEASE-00.76.md).
 
-### Pendientes conocidos
+### Pendientes
 
-- **Army Men:** reducir los tirones y bajones que quedan con explosiones y muchos efectos a 2×.
-- **Conker’s Bad Fur Day:** optimizar los bajones de la intro y otras escenas exigentes; no se considera resuelto.
-- **Mario Tennis:** seguir mejorando las repeticiones y partículas a 2×.
-- Continuar las pruebas prolongadas y de más juegos. No se garantizan 60 FPS constantes.
-
-Las carátulas se seleccionan según la región y el idioma de cada ROM, con ediciones japonesas, francesas, alemanas, españolas y brasileñas cuando estén disponibles. El idioma de la interfaz no cambia la edición. Las cabeceras conocidas también permiten identificar ROMs con nombres modificados; las carátulas manuales conservan la prioridad.
+Continuar las pruebas prolongadas y de más juegos. El rendimiento depende del juego y la escena; no se garantizan 60 FPS constantes.
 
 ## Idioma
 
-La interfaz usa **inglés** de forma predeterminada. En **Configuración → Idioma**, puedes elegir **English**, **Español**, **日本語**, **Français**, **Deutsch** o **Português** (Brasil). Los cambios se aplican al instante y se guardan. Las preferencias de idioma existentes se conservan. Esto cambia la interfaz de NPS64, no el idioma de las ROMs. Los cuatro idiomas adicionales están incluidos en el código actual; su disponibilidad en las descargas depende del release publicado.
+La interfaz usa **inglés** de forma predeterminada. En **Configuración → Idioma**, puedes elegir **English**, **Español**, **日本語**, **Français**, **Deutsch** o **Português** (Brasil). Los cambios se aplican al instante y se guardan. Las preferencias de idioma existentes se conservan. Esto cambia la interfaz de NPS64, no el idioma de las ROMs. Los seis idiomas están incluidos en 00.76.
 
 
 ## Ajustes de imagen
@@ -126,7 +122,6 @@ El menú muestra el progreso de la descarga. Cuando termine, instala el nuevo PK
 - [x] Contador de FPS durante la partida.
 - [x] Búsqueda automática y manual de actualizaciones.
 - [x] Descarga de actualizaciones en `/data/pkg`, con comprobación de integridad.
-- [ ] Instalación de actualizaciones desde la propia aplicación.
 - [x] Mejorar la compatibilidad y el rendimiento en juegos exigentes.
 - [x] Renderizado Vulkan con Mesa RADV, probado en PS4 física.
 - [x] Cambio de resolución interna nativa / 2× en vivo, guardado por juego.
@@ -143,9 +138,11 @@ La biblioteca y los menús se muestran en 16:9. El aspecto 4:3 o 16:9, la resolu
 
 En las pruebas de PS4, **The Legend of Zelda: Majora’s Mask de GameCube Collector’s Edition** presentó audio lento, distorsionado y cortes, además de peor fluidez que la edición de cartucho. **Se recomienda usar un volcado propio de la versión normal de Nintendo 64 (cartucho)**. Las correcciones de audio mejoran la reproducción general, pero no garantizan resolver las particularidades de Collector’s Edition.
 
-Mario Tennis también recibió correcciones de arranque, comprobadas durante las pruebas. La aparición de objetos a distancia conserva el comportamiento del juego; esta versión no incorpora parches de distancia de dibujado.
+
 
 ## Paso desde las versiones de prueba Vulkan
+
+**00.76 utiliza Mupen64Plus-Next.** Las partidas normales `.srm` conservan su formato y carpeta pública. Los estados del antiguo núcleo ParaLLEl no son compatibles con Next: conserva un respaldo y continúa desde una partida guardada dentro del juego. Los estados de prueba Next usan el formato nuevo. Las carpetas de prueba no se migran automáticamente.
 
 La 00.70 actualiza la aplicación original **NPSX00064** y utiliza `/data/NPS64/saves`, `/data/NPS64/settings.cfg` y `/data/NPS64/game-settings`. Las versiones de prueba **NPSV00064** usaban carpetas `vulkan-test-*`; esas partidas y configuraciones se conservan y no se migran automáticamente. Antes de trasladarlas manualmente, respalda ambas carpetas y cierra la aplicación.
 

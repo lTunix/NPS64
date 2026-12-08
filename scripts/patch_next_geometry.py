@@ -172,8 +172,11 @@ def patch(root):
             cy = (int64_t)_mm_cvtsi128_si64(c13);
             cw = (int64_t)_mm_cvtsi128_si64(_mm_srli_si128(c13, 8));
         }'''
-    if old_mtx in s:
-        s = s.replace(old_mtx, new_mtx, 1)
+    # Restrict SIMD to the main vertex transform, as in accepted 00.29.
+    # Reapplying the patch must not also modify gsp_vertex_cbfd snapshots.
+    a = s.index('void nps64_gsp_vertex_range(') if 'void nps64_gsp_vertex_range(' in s else s.index('void gsp_vertex(')
+    b = function_end(s, a)
+    s = s[:a] + s[a:b].replace(old_mtx, new_mtx, 1) + s[b:].replace(new_mtx, old_mtx)
     if '#include "nps64_hle_cbfd_direct.h"' not in s:
         anchor = 'static int nps64_gsp_emit_triangle('
         assert s.count(anchor) == 1

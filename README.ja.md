@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-ja.svg" alt="最新PKGをダウンロード" height="44"></a>
-  <a href="docs/RELEASE-00.75.md"><img src="assets/readme/notes-ja.svg" alt="リリースノート" height="44"></a>
+  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-ja.svg" alt="リリースノート" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-ja.svg" alt="問題を報告" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-ja.svg" alt="PayPalで寄付" height="44"></a>
 </p>
@@ -33,21 +33,18 @@
 
 **PKG**ファイルをダウンロードしてください。リンクは常に最新の公開リリースを開きます。開発中のため、テスト結果の報告が改善に役立ちます。
 
-## 00.75の変更点
+## 00.76の変更点
 
-- カバー画像と反射を備えた、アニメーション付き3Dカートリッジライブラリ。
-- 背景、エンブレム、アクションカード、メニュー、ボタン表示を刷新。00.75では英語とスペイン語に対応。
-- 方向キーでの選択とL1/R1でのページ移動。全体設定とゲーム別設定へのショートカット。
-- 更新時に**ダウンロード / 後で**のダイアログを表示。進捗表示、キャンセル、完了通知と再試行に対応。
-- PKGを検証してから `/data/pkg` に保存。インストールは手動です。
-- 00.74のエミュレーション改善を継承。[リリースノート全文](docs/RELEASE-00.75.md)。
+- Mupen64Plus-Next、Ari64、Vulkanを統合。PS4でConker’s Bad Fur Day、Army Men、Mario Tennisの大幅な性能改善を確認しました。
+- HLEグラフィックスの非同期処理と、頂点変換・照明・三角形処理を最適化。CPU/GPU同期を維持します。
+- VulkanライブラリはPS4で60 FPSを確認。積み重ねた3Dカートリッジ、N64本体、挿入アニメーション、ズーム、フェード、挿入音を追加。
+- 英語（初期設定）、スペイン語、日本語、フランス語、ドイツ語、ブラジルポルトガル語に対応。
+- ROM地域別のカバー取得、UTF-8ファイル名、代替カバーを改善。
+- Mario Tennis VCの起動、SM64の実験的ワイド画面とステート復元、ポーズメニュー、GameShark処理を修正。[詳細](docs/RELEASE-00.76.md)。
 
 ### 残っている課題
 
-- **Army Men:** 2×で爆発や大量のエフェクトがある場面のカクつきと速度低下。
-- **Conker’s Bad Fur Day:** イントロなど負荷の高い場面。性能の問題は未解決です。
-- **Mario Tennis:** 2×でのリプレイとパーティクルの性能改善。
-- より長時間、より多くのゲームでのテスト。常時60 FPSは保証されません。
+長時間プレイと対応ゲームの検証を継続します。常時60 FPSは保証されません。
 
 ## はじめに
 
@@ -65,7 +62,7 @@ Rumble Pak対応ゲームではコントローラーが振動します。初期�
 
 ## 言語
 
-初期設定は**英語**です。**設定 → 言語**で **English / Español / 日本語 / Français / Deutsch / Português**（ブラジル）を選択できます。変更は即時に反映され、保存されます。既存の言語設定は保持されます。変更対象はNPS64のインターフェースであり、ROMの言語ではありません。追加の4言語は現在のソースコードに含まれます。ダウンロード版での利用可否は公開リリースによって異なります。
+初期設定は**英語**です。**設定 → 言語**で **English / Español / 日本語 / Français / Deutsch / Português**（ブラジル）を選択できます。変更は即時に反映され、保存されます。既存の言語設定は保持されます。変更対象はNPS64のインターフェースであり、ROMの言語ではありません。00.76には6言語すべてが含まれます。
 
 ## 表示設定
 
@@ -107,7 +104,6 @@ Mupen64PlusのGameSharkデータベースを収録しています。ファイル
 - [x] 標準 / 2×内部解像度の即時変更とゲーム別保存。
 - [x] 対応ROM版向けの任意の実験的16:9。
 - [x] 負荷の高いゲームでの互換性と性能の改善。
-- [ ] アプリ内からの更新インストール。
 
 **00.70**以降の公開PKGはPS4で検証したVulkan描画を含み、滑らかさ、2×表示、音声の連続性を改善しています。性能はゲームや場面に依存し、常時60 FPSは保証されません。ライブラリとメニューは16:9です。ゲーム側の表示設定は別々に保存されます。
 
@@ -115,9 +111,11 @@ Mupen64PlusのGameSharkデータベースを収録しています。ファイル
 
 PS4でのテストでは、**GameCube Collector’s Edition版のThe Legend of Zelda: Majora’s Mask**は、カートリッジ版よりも音声が遅く、歪みや途切れがあり、動作も滑らかではありませんでした。**通常のNintendo 64カートリッジ版を、ご自身で吸い出して使用することを推奨します。** 一般的な音声改善によってCollector’s Edition固有の問題が解決するとは限りません。
 
-Mario Tennisの起動修正もテストで確認済みです。描画距離を延長するパッチは含まれません。
+
 
 ## Vulkanテスト版からの移行
+
+**00.76はMupen64Plus-Nextを使用します。** 通常の`.srm`は同じ形式です。旧ParaLLElのステートはNextと互換性がありません。バックアップを残し、ゲーム内セーブから再開してください。テスト版フォルダーは自動移行されません。
 
 00.70は元の **NPSX00064** アプリを更新し、`/data/NPS64/saves`、`/data/NPS64/settings.cfg`、`/data/NPS64/game-settings` を使用します。**NPSV00064** のテスト版は `vulkan-test-*` を使用していました。以前のセーブと設定は保持されますが、自動移行はされません。手動移動前に両方をバックアップし、アプリを終了してください。
 

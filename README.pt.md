@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-pt.svg" alt="Baixar o PKG" height="44"></a>
-  <a href="docs/RELEASE-00.75.md"><img src="assets/readme/notes-pt.svg" alt="Notas da versão" height="44"></a>
+  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-pt.svg" alt="Notas da versão" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-pt.svg" alt="Relatar um problema" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-pt.svg" alt="Doar com PayPal" height="44"></a>
 </p>
@@ -33,21 +33,18 @@
 
 Baixe o arquivo **PKG**. O link sempre abre a versão publicada mais recente. As versões estão em desenvolvimento; seus testes ajudam a melhorá-las.
 
-## Novidades da versão 00.75
+## Novidades da versão 00.76
 
-- Biblioteca redesenhada com carrossel animado de cartuchos 3D, capas integradas e reflexos.
-- Novos fundos, emblema, cartões de ação, menus e indicações dos botões, adaptados ao inglês e ao espanhol na versão 00.75.
-- Navegação pelo direcional e páginas com L1/R1, com atalhos para configurações gerais e por jogo.
-- Atualizações disponíveis abrem o diálogo **Baixar / Mais tarde**. Downloads mostram progresso, permitem cancelar e oferecem confirmação ou nova tentativa.
-- O PKG é verificado antes de ficar disponível em `/data/pkg`; a instalação continua manual.
-- Mantém as melhorias de emulação da versão 00.74. [Notas completas](docs/RELEASE-00.75.md).
+- Integração do Mupen64Plus-Next com Ari64 e Vulkan. Testes no PS4 confirmam melhorias importantes em Conker’s Bad Fur Day, Army Men e Mario Tennis.
+- Processamento gráfico HLE assíncrono e otimizações de transformações, iluminação e triângulos, preservando a sincronização CPU/GPU.
+- Biblioteca Vulkan confirmada a 60 FPS no PS4: pilha de cartuchos 3D, console N64 texturizado, inserção animada, zoom, transição e som.
+- Seis idiomas: inglês padrão, espanhol, japonês, francês, alemão e português do Brasil; documentação traduzida.
+- Capas regionais conforme a ROM, nomes UTF-8 e capa padrão aprimorados.
+- Correções de inicialização do Mario Tennis VC, widescreen experimental do SM64, restauração de estados, menu de pausa e GameShark. [Notas completas](docs/RELEASE-00.76.md).
 
 ### Trabalho pendente
 
-- **Army Men:** reduzir os engasgos e as quedas com explosões e muitos efeitos em 2×.
-- **Conker’s Bad Fur Day:** otimizar a introdução e outras cenas exigentes; o problema de desempenho continua aberto.
-- **Mario Tennis:** melhorar ainda mais os replays e as partículas em 2×.
-- Continuar os testes prolongados e com mais jogos. Não há garantia de 60 FPS constantes.
+Continuar os testes prolongados e com mais jogos. Não há garantia de 60 FPS constantes.
 
 ## Primeiros passos
 
@@ -65,7 +62,7 @@ Jogos compatíveis com Rumble Pak podem fazer o controle vibrar. O recurso vem a
 
 ## Idioma
 
-A interface usa **inglês** por padrão. Em **Configurações → Idioma**, escolha **English**, **Español**, **日本語**, **Français**, **Deutsch** ou **Português** (Brasil). As alterações são imediatas e salvas. As preferências de idioma existentes são preservadas. Isso altera a interface do NPS64, não o idioma das ROMs. Os quatro idiomas adicionais estão no código atual; a disponibilidade no download depende da versão publicada.
+A interface usa **inglês** por padrão. Em **Configurações → Idioma**, escolha **English**, **Español**, **日本語**, **Français**, **Deutsch** ou **Português** (Brasil). As alterações são imediatas e salvas. As preferências de idioma existentes são preservadas. Isso altera a interface do NPS64, não o idioma das ROMs. Os seis idiomas estão incluídos na versão 00.76.
 
 ## Configurações de exibição
 
@@ -107,7 +104,6 @@ Ao abrir, o NPS64 busca novas versões no GitHub. Um diálogo oferece o download
 - [x] Resolução nativa / 2× alterada ao vivo e salva por jogo.
 - [x] Perfis opcionais de 16:9 experimental para ROMs compatíveis.
 - [x] Melhorias de compatibilidade e desempenho em jogos exigentes.
-- [ ] Instalar atualizações diretamente pelo aplicativo.
 
 Desde a **00.70**, o PKG público inclui o renderizador Vulkan testado no PS4. Ele melhora a fluidez, a exibição em 2× e a continuidade do áudio. O desempenho depende do jogo e da cena; não há garantia de 60 FPS constantes. A biblioteca e os menus usam 16:9; as configurações dos jogos são salvas separadamente.
 
@@ -115,9 +111,11 @@ Desde a **00.70**, o PKG público inclui o renderizador Vulkan testado no PS4. E
 
 Nos testes em PS4, **The Legend of Zelda: Majora’s Mask da Collector’s Edition de GameCube** apresentou áudio lento, distorcido e interrompido, além de menor fluidez que a edição de cartucho. **Recomendamos uma cópia extraída do seu próprio cartucho padrão de Nintendo 64.** As melhorias gerais de áudio não garantem a resolução dos problemas da Collector’s Edition.
 
-Mario Tennis também recebeu correções de inicialização verificadas nos testes. Esta versão não inclui ajustes para ampliar a distância de desenho.
+
 
 ## Migração das versões de teste Vulkan
+
+**00.76 usa Mupen64Plus-Next.** Saves normais `.srm` mantêm o formato. Estados do núcleo ParaLLEl antigo são incompatíveis com Next; guarde um backup e retome pelo save do próprio jogo. As pastas de teste não são migradas automaticamente.
 
 A 00.70 atualiza o aplicativo original **NPSX00064** e usa `/data/NPS64/saves`, `/data/NPS64/settings.cfg` e `/data/NPS64/game-settings`. As versões de teste **NPSV00064** usavam pastas `vulkan-test-*`. Esses saves e configurações são preservados, mas não migrados automaticamente. Faça backup dos dois conjuntos e feche o aplicativo antes de mover arquivos manualmente.
 

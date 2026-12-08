@@ -70,7 +70,7 @@ static unsigned char hle_pixels[256*256*4];
 #ifndef DATA_ROOT
 #define DATA_ROOT "/data/NPS64"
 #endif
-#if defined(NPS64_CORE_NEXT)
+#if defined(NPS64_CORE_NEXT) && !defined(NPS64_PUBLIC_RELEASE)
 static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/next-test-saves", system_dir[]=DATA_ROOT "/system";
 #define CONFIG_PATH DATA_ROOT "/next-test-settings.cfg"
 #define DIAGNOSTICS_PATH DATA_ROOT "/next-test-diagnostics.cfg"
@@ -83,7 +83,7 @@ static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/saves"
 #define CONFIG_PATH DATA_ROOT "/settings.cfg"
 #define DIAGNOSTICS_PATH DATA_ROOT "/diagnostics.cfg"
 #endif
-#if defined(NPS64_CORE_NEXT)
+#if defined(NPS64_CORE_NEXT) && !defined(NPS64_PUBLIC_RELEASE)
 #define GAME_SETTINGS_DIR DATA_ROOT "/next-test-game-settings"
 #elif defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
 #define GAME_SETTINGS_DIR DATA_ROOT "/vulkan-test-game-settings"
@@ -93,7 +93,7 @@ static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/saves"
 #ifndef NPS64_CHEAT_DATABASE
 #define NPS64_CHEAT_DATABASE "/app0/cheats.db"
 #endif
-#if defined(NPS64_CORE_NEXT)
+#if defined(NPS64_CORE_NEXT) && !defined(NPS64_PUBLIC_RELEASE)
 #define CHEAT_SELECTION_DIR DATA_ROOT "/next-test-cheats"
 #elif defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
 #define CHEAT_SELECTION_DIR DATA_ROOT "/vulkan-test-cheats"
@@ -1248,10 +1248,10 @@ int main(void) {
 #endif
     const char *dirs[]={DATA_ROOT,games_dir,saves_dir,system_dir};
     for(size_t i=0;i<4;i++) { if(mkdir(dirs[i],0777)) { struct stat st; if(stat(dirs[i],&st) || !S_ISDIR(st.st_mode)) { nps64_log("No se puede crear %s\n",dirs[i]); return 1; } } }
-#if defined(NPS64_CORE_NEXT)
+#if defined(NPS64_CORE_NEXT) && !defined(NPS64_PUBLIC_RELEASE)
     nps64_log_init(DATA_ROOT "/next-game-test.log");
     crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/next-game-crash.log");
-    nps64_log("NPS64 Mupen64Plus-Next Test 00.06; HLE Vulkan integration; aligned RDRAM; safe startup; isolated saves\n");
+    nps64_log("NPS64 Mupen64Plus-Next " NPS64_UI_VERSION "; HLE Vulkan; live draw distance; isolated saves\n");
 #elif defined(NPS64_PUBLIC_RELEASE)
     nps64_log_init(DATA_ROOT "/nps64.log");
     crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash.log");
