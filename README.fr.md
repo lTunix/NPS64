@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-fr.svg" alt="Télécharger le PKG" height="44"></a>
-  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-fr.svg" alt="Notes de version" height="44"></a>
+  <a href="docs/RELEASE-00.77.md"><img src="assets/readme/notes-fr.svg" alt="Notes de version" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-fr.svg" alt="Signaler un problème" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-fr.svg" alt="Soutenir via PayPal" height="44"></a>
 </p>
@@ -33,14 +33,15 @@
 
 Téléchargez le fichier **PKG**. Le lien ouvre toujours la dernière version publiée. Les versions restent en développement ; vos essais contribuent à leur amélioration.
 
-## Nouveautés de la version 00.76
+## Nouveautés de la version 00.77
 
+- Correction de la pile du programme de mise à jour : petits tampons et pile explicite pour éviter les fermetures. Si l’ancienne version plante, installer manuellement le PKG corrigé.
 - Intégration de Mupen64Plus-Next, Ari64 et Vulkan. Les essais PS4 confirment des gains importants dans Conker’s Bad Fur Day, Army Men et Mario Tennis.
 - Traitement graphique HLE asynchrone ; transformations, éclairage et triangles optimisés, avec synchronisation CPU/GPU conservée.
 - Bibliothèque Vulkan confirmée à 60 FPS sur PS4 : pile de cartouches 3D, console N64 texturée, insertion animée, zoom, fondu et son.
 - Six langues : anglais par défaut, espagnol, japonais, français, allemand et portugais du Brésil ; documentation traduite.
 - Jaquettes régionales selon la ROM, noms UTF-8 et image par défaut améliorés.
-- Corrections du démarrage de Mario Tennis VC, du mode large expérimental de SM64, de la restauration des états, du menu de pause et de GameShark. [Notes complètes](docs/RELEASE-00.76.md).
+- Corrections du démarrage de Mario Tennis VC, du mode large expérimental de SM64, de la restauration des états, du menu de pause et de GameShark. [Notes complètes](docs/RELEASE-00.77.md).
 
 ### Travail restant
 

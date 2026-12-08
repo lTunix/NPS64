@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-pt.svg" alt="Baixar o PKG" height="44"></a>
-  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-pt.svg" alt="Notas da versão" height="44"></a>
+  <a href="docs/RELEASE-00.77.md"><img src="assets/readme/notes-pt.svg" alt="Notas da versão" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-pt.svg" alt="Relatar um problema" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-pt.svg" alt="Doar com PayPal" height="44"></a>
 </p>
@@ -33,14 +33,15 @@
 
 Baixe o arquivo **PKG**. O link sempre abre a versão publicada mais recente. As versões estão em desenvolvimento; seus testes ajudam a melhorá-las.
 
-## Novidades da versão 00.76
+## Novidades da versão 00.77
 
+- Correção da pilha do atualizador: buffers menores e pilha explícita evitam fechamentos. Se o atualizador antigo falhar, instale manualmente o PKG corrigido.
 - Integração do Mupen64Plus-Next com Ari64 e Vulkan. Testes no PS4 confirmam melhorias importantes em Conker’s Bad Fur Day, Army Men e Mario Tennis.
 - Processamento gráfico HLE assíncrono e otimizações de transformações, iluminação e triângulos, preservando a sincronização CPU/GPU.
 - Biblioteca Vulkan confirmada a 60 FPS no PS4: pilha de cartuchos 3D, console N64 texturizado, inserção animada, zoom, transição e som.
 - Seis idiomas: inglês padrão, espanhol, japonês, francês, alemão e português do Brasil; documentação traduzida.
 - Capas regionais conforme a ROM, nomes UTF-8 e capa padrão aprimorados.
-- Correções de inicialização do Mario Tennis VC, widescreen experimental do SM64, restauração de estados, menu de pausa e GameShark. [Notas completas](docs/RELEASE-00.76.md).
+- Correções de inicialização do Mario Tennis VC, widescreen experimental do SM64, restauração de estados, menu de pausa e GameShark. [Notas completas](docs/RELEASE-00.77.md).
 
 ### Trabalho pendente
 

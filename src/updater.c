@@ -17,6 +17,10 @@
 #ifndef NPS64_UPDATE_DIR
 #define NPS64_UPDATE_DIR "/data/pkg"
 #endif
+/* PS4 default pthread stacks are too small for nested HTTPS/hash work.
+ * Keep IO frames small even when the explicit stack is unavailable in tests. */
+#define UPDATE_IO_BYTES 4096
+#define UPDATE_STACK_BYTES (1024u * 1024u)
 static pthread_mutex_t mutex=PTHREAD_MUTEX_INITIALIZER;
 static pthread_t thread;
 static bool started,busy,confirm_mode,dismissed;
@@ -60,7 +64,7 @@ void nps64_updater_set_confirm_mode(bool enabled){pthread_mutex_lock(&mutex);con
 void nps64_updater_dismiss(void){pthread_mutex_lock(&mutex);dismissed=true;pthread_mutex_unlock(&mutex);}
 static bool existing(const char *path,const Nps64Release *release) {
     FILE *file=fopen(path,"rb");if(!file)return false;
-    Nps64Sha256 hash;nps64_sha256_init(&hash);unsigned char buffer[32768],digest[32];size_t n;uint64_t bytes=0;
+    Nps64Sha256 hash;nps64_sha256_init(&hash);unsigned char buffer[UPDATE_IO_BYTES],digest[32];size_t n;uint64_t bytes=0;
     while(!cancelled()&&(n=fread(buffer,1,sizeof(buffer),file))) {
         if((uint64_t)n>release->size-bytes){fclose(file);return false;}
         bytes+=n;nps64_sha256_update(&hash,buffer,n);
@@ -75,7 +79,7 @@ static bool download(Nps64Http *http,const Nps64Release *release) {
     set_state(NPS64_UPDATER_DOWNLOADING);
     int code=0;if(nps64_http_open(http,release->url,&code)<0||code!=200){set_state(NPS64_UPDATER_ERROR);status("No se pudo descargar el PKG (HTTP %d). Reintenta.",code);return false;}
     FILE *file=fopen(partial,"wb");if(!file){set_state(NPS64_UPDATER_ERROR);status("No se puede guardar en %s. Revisa espacio y permisos.",NPS64_UPDATE_DIR);return false;}
-    Nps64Sha256 hash;nps64_sha256_init(&hash);unsigned char buffer[32768],digest[32];uint64_t received=0;bool ok=true;
+    Nps64Sha256 hash;nps64_sha256_init(&hash);unsigned char buffer[UPDATE_IO_BYTES],digest[32];uint64_t received=0;bool ok=true;
     for(;;) {
         if(cancelled()){ok=false;break;}
         int n=nps64_http_read(http,buffer,sizeof(buffer));if(!n)break;
@@ -116,7 +120,7 @@ static void *worker(void *unused) {
     if(nps64_http_init(&http)<0){set_state(NPS64_UPDATER_ERROR);status("No se pudo conectar a GitHub. Busca actualizaciones para reintentar.");goto done;}
     int code=0;if(cancelled()||nps64_http_open(&http,NPS64_RELEASES_URL,&code)<0||code!=200){set_state(NPS64_UPDATER_ERROR);status(code==403||code==429?"GitHub limita las consultas. Reintenta mas tarde.":"No se pudo consultar GitHub (HTTP %d). Reintenta.",code);goto cleanup;}
     size_t capacity=512*1024,used=0;json=malloc(capacity+1);if(!json){set_state(NPS64_UPDATER_ERROR);status("Sin memoria para consultar actualizaciones.");goto cleanup;}
-    bool ok=true;for(;;){if(cancelled()){ok=false;break;}unsigned char block[32768];int n=nps64_http_read(&http,block,sizeof(block));if(!n)break;if(n<0||(size_t)n>sizeof(block)||(size_t)n>capacity-used){ok=false;break;}memcpy(json+used,block,(size_t)n);used+=(size_t)n;}
+    bool ok=true;for(;;){if(cancelled()){ok=false;break;}unsigned char block[UPDATE_IO_BYTES];int n=nps64_http_read(&http,block,sizeof(block));if(!n)break;if(n<0||(size_t)n>sizeof(block)||(size_t)n>capacity-used){ok=false;break;}memcpy(json+used,block,(size_t)n);used+=(size_t)n;}
     nps64_http_close(&http);json[used]=0;
     int result=ok?nps64_release_find(json,used,NPS64_CURRENT_TAG,&release):-1;free(json);json=NULL;
     if(result<0){set_state(NPS64_UPDATER_ERROR);status("La respuesta de GitHub esta incompleta. Reintenta mas tarde.");goto cleanup;}
@@ -150,13 +154,23 @@ static void *download_worker(void *unused) {
 done:
     pthread_mutex_lock(&mutex);busy=false;pthread_mutex_unlock(&mutex);return NULL;
 }
+static int start_worker(void *(*entry)(void *)) {
+    pthread_attr_t attr;
+    int result=pthread_attr_init(&attr);
+    if(result)return result;
+    result=pthread_attr_setstacksize(&attr,UPDATE_STACK_BYTES);
+    if(!result)result=pthread_create(&thread,&attr,entry,NULL);
+    pthread_attr_destroy(&attr);
+    if(!result)nps64_log("[update] worker stack_bytes=%u io_bytes=%u\n",UPDATE_STACK_BYTES,UPDATE_IO_BYTES);
+    return result;
+}
 void nps64_updater_request(void) {
     pthread_mutex_lock(&mutex);bool active=busy;pthread_mutex_unlock(&mutex);if(active||__atomic_load_n(&stopping,__ATOMIC_ACQUIRE))return;
     if(started){pthread_join(thread,NULL);started=false;}
     __atomic_store_n(&cancel_download,0,__ATOMIC_RELEASE);
     pthread_mutex_lock(&mutex);current_state=NPS64_UPDATER_CHECKING;dismissed=false;received_bytes=0;progress_percent=0;pthread_mutex_unlock(&mutex);
     status("Buscando actualizaciones en GitHub...");pthread_mutex_lock(&mutex);busy=true;pthread_mutex_unlock(&mutex);
-    int result=pthread_create(&thread,NULL,worker,NULL);
+    int result=start_worker(worker);
     if(result){pthread_mutex_lock(&mutex);busy=false;current_state=NPS64_UPDATER_ERROR;pthread_mutex_unlock(&mutex);status("No se pudo iniciar la busqueda. Reintenta.");nps64_log("[update] thread error=%d\n",result);}else started=true;
 }
 void nps64_updater_confirm(void) {
@@ -168,7 +182,7 @@ void nps64_updater_confirm(void) {
     __atomic_store_n(&cancel_download,0,__ATOMIC_RELEASE);
     pthread_mutex_lock(&mutex);current_state=NPS64_UPDATER_DOWNLOADING;dismissed=false;received_bytes=0;progress_percent=0;busy=true;pthread_mutex_unlock(&mutex);
     status("Iniciando descarga de %s...",pending_release.tag);
-    int result=pthread_create(&thread,NULL,download_worker,NULL);
+    int result=start_worker(download_worker);
     if(result){pthread_mutex_lock(&mutex);busy=false;current_state=NPS64_UPDATER_ERROR;pthread_mutex_unlock(&mutex);status("No se pudo iniciar la descarga. Reintenta.");}else started=true;
 }
 void nps64_updater_cancel(void){__atomic_store_n(&cancel_download,1,__ATOMIC_RELEASE);}

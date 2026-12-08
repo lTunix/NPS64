@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-es.svg" alt="Descargar el ultimo PKG" height="44"></a>
-  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-es.svg" alt="Novedades de la version" height="44"></a>
+  <a href="docs/RELEASE-00.77.md"><img src="assets/readme/notes-es.svg" alt="Novedades de la version" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-es.svg" alt="Reportar un error" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-es.svg" alt="Donar con PayPal" height="44"></a>
 </p>
@@ -58,15 +58,16 @@ Los juegos compatibles con Rumble Pak pueden hacer vibrar el mando. Está activa
 
 En la biblioteca, **Options** sale de NPS64; durante la partida conserva su función de Start de Nintendo 64.
 
-## Novedades de 00.76
+## Novedades de 00.77
 
+- Actualizador corregido: búferes más pequeños y pila explícita del hilo evitan cierres al verificar o descargar paquetes. Si falla el actualizador antiguo, instala manualmente el PKG corregido.
 - Integración de Mupen64Plus-Next con recompilación Ari64 y renderizado Vulkan. Las pruebas en PS4 confirman mejoras importantes en Conker’s Bad Fur Day, Army Men y Mario Tennis.
 - Procesamiento gráfico HLE asíncrono y optimización de transformaciones, iluminación y triángulos, manteniendo la sincronización CPU/GPU y una ruta alternativa para microcódigos no compatibles.
 - Biblioteca y menús dibujados con Vulkan, confirmados a 60 FPS en PS4; pila de cartuchos 3D, consola N64 texturizada, animación de inserción, zoom, fundido y sonido.
 - Seis idiomas de interfaz: inglés predeterminado, español, japonés, francés, alemán y portugués de Brasil. Documentación traducida.
 - Carátulas regionales según cada ROM, mejor identificación por nombre, soporte UTF-8 y carátula predeterminada cuando no se encuentra una imagen.
 - Correcciones de arranque de Mario Tennis VC, pantalla ancha experimental y restauración de estados de SM64, alineación del menú de pausa y códigos GameShark.
-- Conserva resolución nativa / 2× en vivo, ajustes por juego, descargas verificadas e identidad original de la app. [Notas completas](docs/RELEASE-00.76.md).
+- Conserva resolución nativa / 2× en vivo, ajustes por juego, descargas verificadas e identidad original de la app. [Notas completas](docs/RELEASE-00.77.md).
 
 ### Pendientes
 
