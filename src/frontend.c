@@ -1,3 +1,11 @@
+#ifdef NPS64_CORE_NEXT
+#include "next_options.h"
+#ifdef NPS64_NEXT_GEOMETRY_FAST
+#include <stdint.h>
+extern void nps64_next_geometry_take(uint64_t *,uint64_t *);
+#endif
+extern unsigned nps64_next_rdp_policy(void);
+#endif
 #ifdef NPS64_FRAME_CAPTURE_TEST
 #include "frame_capture.h"
 #endif
@@ -13,6 +21,10 @@
 #include "widescreen.h"
 extern int nps64_widescreen_enable(int) __attribute__((weak));
 extern int nps64_parallel_resolution(unsigned) __attribute__((weak));
+#ifdef NPS64_NEXT_HLE
+extern int nps64_next_hle_selected(void);
+extern void nps64_next_rsp_perf_take(double *,double *,unsigned *,unsigned *);
+#endif
 #include "log.h"
 #include "gpu.h"
 #ifdef NPS64_GPU_GAME_TEST
@@ -58,7 +70,11 @@ static unsigned char hle_pixels[256*256*4];
 #ifndef DATA_ROOT
 #define DATA_ROOT "/data/NPS64"
 #endif
-#if defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
+#if defined(NPS64_CORE_NEXT)
+static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/next-test-saves", system_dir[]=DATA_ROOT "/system";
+#define CONFIG_PATH DATA_ROOT "/next-test-settings.cfg"
+#define DIAGNOSTICS_PATH DATA_ROOT "/next-test-diagnostics.cfg"
+#elif defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
 static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/vulkan-test-saves", system_dir[]=DATA_ROOT "/system";
 #define CONFIG_PATH DATA_ROOT "/vulkan-test-settings.cfg"
 #define DIAGNOSTICS_PATH DATA_ROOT "/vulkan-test-diagnostics.cfg"
@@ -67,7 +83,9 @@ static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/saves"
 #define CONFIG_PATH DATA_ROOT "/settings.cfg"
 #define DIAGNOSTICS_PATH DATA_ROOT "/diagnostics.cfg"
 #endif
-#if defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
+#if defined(NPS64_CORE_NEXT)
+#define GAME_SETTINGS_DIR DATA_ROOT "/next-test-game-settings"
+#elif defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
 #define GAME_SETTINGS_DIR DATA_ROOT "/vulkan-test-game-settings"
 #else
 #define GAME_SETTINGS_DIR DATA_ROOT "/game-settings"
@@ -75,7 +93,9 @@ static const char games_dir[]=DATA_ROOT "/games", saves_dir[]=DATA_ROOT "/saves"
 #ifndef NPS64_CHEAT_DATABASE
 #define NPS64_CHEAT_DATABASE "/app0/cheats.db"
 #endif
-#if defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
+#if defined(NPS64_CORE_NEXT)
+#define CHEAT_SELECTION_DIR DATA_ROOT "/next-test-cheats"
+#elif defined(NPS64_GPU_GAME_TEST) && !defined(NPS64_PUBLIC_RELEASE)
 #define CHEAT_SELECTION_DIR DATA_ROOT "/vulkan-test-cheats"
 #else
 #define CHEAT_SELECTION_DIR DATA_ROOT "/cheats"
@@ -135,6 +155,11 @@ extern int nps64_core_jit_supported(void);
 extern unsigned nps64_core_workers(void);
 extern void nps64_parallel_perf_take(double *,double *,double *,unsigned *) __attribute__((weak));
 extern void nps64_hle_cpu_perf_take(double *,unsigned *) __attribute__((weak));
+extern void nps64_hle_detail_take(double *,double *,unsigned *,unsigned *) __attribute__((weak));
+extern unsigned nps64_parallel_primitive_capacity(void) __attribute__((weak));
+#include "thread_roles.h"
+/* The platform clock is calibrated TSC on PS4; avoid kernel calls per sample. */
+uint64_t nps64_hle_profile_clock_ns(void){return (uint64_t)(platform_time()*1e9);}
 extern unsigned nps64_hle_stream_fallback_take(void) __attribute__((weak));
 extern void nps64_parallel_stage_log(void) __attribute__((weak));
 extern void nps64_parallel_set_safe_tiles(unsigned) __attribute__((weak));
@@ -228,6 +253,25 @@ static void audio_quality_prepare(void) {
 }
 #endif
 static const char *override(const char *key) {
+#ifdef NPS64_CORE_NEXT
+    /* Next has a separate option namespace and a different dynarec value. */
+    if(!strcmp(key,"mupen64plus-rdp-plugin"))return "parallel";
+    if(!strcmp(key,"mupen64plus-rsp-plugin")) {
+#ifdef NPS64_NEXT_HLE
+        return "hle";
+#else
+        return "parallel";
+#endif
+    }
+    if(!strcmp(key,"mupen64plus-cpucore"))return use_jit?"dynamic_recompiler":"cached_interpreter";
+    if(!strcmp(key,"mupen64plus-parallel-rdp-upscaling"))return resolution_mode?"2x":"1x";
+    if(!strncmp(key,"mupen64plus-",12)) {
+        char mapped[160];
+        int length=snprintf(mapped,sizeof(mapped),"parallel-n64-%s",key+12);
+        if(length>0 && (size_t)length<sizeof(mapped))return nps64_next_option_value(key,override(mapped));
+        return NULL;
+    }
+#endif
 #ifdef NPS64_AUDIO_CLEAN_TEST
     if(!strcmp(key,"parallel-n64-enhanced-hle-audio"))return "disabled";
 #elif defined(NPS64_AUDIO_HQ_TEST)
@@ -841,6 +885,7 @@ static bool start_game_impl(void) {
     if(!rom_content_key(&current)) {notify(nps64_tr("No se pudo leer la ROM completa"));return false;}
     nps64_log("[load] hash_ok key=%s seconds=%.3f\n",current.key,platform_time()-started);
 
+    if(requested_gpu && !strcmp(current.key,"rom-a28743209f426e5b") && nps64_game_threads_enter)nps64_game_threads_enter();
     games[selected]=current;
     Nps64GameSettings game_settings;
     nps64_game_settings_load(GAME_SETTINGS_DIR,current.key,&preferences.defaults,&game_settings);
@@ -848,6 +893,7 @@ static bool start_game_impl(void) {
     if(game_settings.aspect==NPS64_ASPECT_EXPERIMENTAL&&!wide_profile){game_settings.aspect=NPS64_ASPECT_NATIVE;nps64_log("[widescreen] unsupported saved profile; using 4:3\n");}
     apply_game_settings(&game_settings);
     use_gpu=requested_gpu && nps64_gpu_begin();
+    if(use_gpu && nps64_parallel_primitive_capacity)nps64_log("[rdp-batch-capacity] primitives=%u hazards=preserved fullsync=preserved\n",nps64_parallel_primitive_capacity());
 #ifdef NPS64_GPU_GAME_TEST
     if(!use_gpu){notify(nps64_tr("No se pudo iniciar Vulkan. Consulta vulkan-game-test.log"));return false;}
 #endif
@@ -861,25 +907,56 @@ static bool start_game_impl(void) {
         nps64_log("[cpu-profile] %s\n",profile?"zelda-pal-gc reciprocal lanes":"standard lanes");
     }
     struct retro_game_info info={current.path,NULL,0,NULL};
+#ifdef NPS64_CORE_NEXT
+    /* Next requests in-memory content. Keep its data alive for load_game;
+     * the existing core continues to use its full-path loading contract. */
+    FILE *next_rom=fopen(current.path,"rb");
+    long next_size=0;
+    void *next_bytes=NULL;
+    if(next_rom && !fseek(next_rom,0,SEEK_END))next_size=ftell(next_rom);
+    if(next_rom && next_size>=4096 && next_size<=512*1024*1024 && !fseek(next_rom,0,SEEK_SET)) {
+        next_bytes=malloc((size_t)next_size);
+        if(next_bytes && fread(next_bytes,1,(size_t)next_size,next_rom)!=(size_t)next_size){free(next_bytes);next_bytes=NULL;}
+    }
+    if(next_rom)fclose(next_rom);
+    if(!next_bytes){nps64_gpu_close();use_gpu=false;notify(nps64_tr("No se pudo leer la ROM completa"));return false;}
+    info.data=next_bytes;info.size=(size_t)next_size;
+#endif
     for(;;) {
         use_jit=requested_cpu && nps64_core_jit_supported();
         nps64_log("[jit] requested=%u executable=%d selected=%s\n",requested_cpu,use_jit,use_jit?"Ari64":"cached interpreter");
         nps64_log("[load] renderer=%s CPU=%s\n",use_gpu?"paraLLEl-RDP Vulkan":"Angrylion",use_jit?"Ari64":"cached");
+        #ifdef NPS64_CORE_NEXT
+        nps64_log("[rdp-policy-request] fullsync=%s resolution=%s rom=%s\n",override("mupen64plus-parallel-rdp-synchronous"),resolution_mode?"2x":"native",current.key);
+#else
         nps64_log("[rdp-policy] fullsync=%s resolution=%s rom=%s\n",override("parallel-n64-parallel-rdp-synchronous"),resolution_mode?"2x":"native",current.key);
+#endif
         retro_init();
-        if(!retro_load_game(&info)) {
+        bool loaded=retro_load_game(&info);
+#ifdef NPS64_CORE_NEXT
+        free(next_bytes);next_bytes=NULL;info.data=NULL;info.size=0;
+#endif
+        if(!loaded) {
             retro_deinit();nps64_gpu_close();use_gpu=false;
             notify(nps64_tr("No se pudo cargar la ROM. Consulta nps64.log"));return false;
         }
-        if(!use_gpu || nps64_gpu_start()) break;
+        if(!use_gpu || nps64_gpu_start()) {
+#ifdef NPS64_CORE_NEXT
+            nps64_log("[next-rdp-policy] actual_bits=%u synchronous=%u\n",nps64_next_rdp_policy(),nps64_next_rdp_policy()&1u);
+#endif
+            break;
+        }
         nps64_log("[gpu] startup failed; reloading with Angrylion\n");
         retro_unload_game();nps64_gpu_destroy_context();retro_deinit();nps64_gpu_close();use_gpu=false;
-#ifdef NPS64_GPU_GAME_TEST
+#if defined(NPS64_GPU_GAME_TEST) || defined(NPS64_CORE_NEXT)
         notify(nps64_tr("Fallo al iniciar Vulkan. Consulta vulkan-game-test.log"));return false;
 #endif
         core_shutdown=false;native_width=native_height=0;
     }
     nps64_log("[load] retro_load_game_ok\n");
+#ifdef NPS64_NEXT_HLE
+    nps64_log("[next-hle] selected=%u renderer=Vulkan fallback=paraLLEl-RSP\n",nps64_next_hle_selected()!=0);
+#endif
     retro_get_system_av_info(&av);
     nps64_log("[load] AV fps=%.3f audio=%.3f\n",av.timing.fps,av.timing.sample_rate);
     for(unsigned i=0;i<4;i++) retro_set_controller_port_device(i,pads[i].connected?RETRO_DEVICE_JOYPAD:RETRO_DEVICE_NONE);
@@ -923,6 +1000,8 @@ static bool start_game_impl(void) {
 }
 static bool start_game(void){
     bool ok=start_game_impl();
+    if(ok && nps64_game_cpu_enter)nps64_game_cpu_enter();
+    if(!ok && nps64_game_threads_leave)nps64_game_threads_leave();
     if(!ok)nps64_ui_resume();
     return ok;
 }
@@ -955,7 +1034,7 @@ static void stop_game(void) {
     cheat_screen=false;if(nps64_cheat_button)nps64_cheat_button(0);
     nps64_ui_resume();
     if(nps64_draw_distance_set)nps64_draw_distance_set(0,0);distance_supported=false;
-    bool saved=save_ram(); retro_unload_game(); nps64_gpu_destroy_context(); retro_deinit(); nps64_gpu_close();use_gpu=false; running=false; paused=false; native_borrowed=NULL;native_width=native_height=0;platform_audio_clear();
+    bool saved=save_ram(); retro_unload_game(); nps64_gpu_destroy_context(); retro_deinit(); nps64_gpu_close();if(nps64_game_threads_leave)nps64_game_threads_leave();use_gpu=false; running=false; paused=false; native_borrowed=NULL;native_width=native_height=0;platform_audio_clear();
 #ifdef NPS64_GPU_PRESENT_TEST
     gpu_prepared=gpu_fresh=false;
 #endif
@@ -1169,27 +1248,31 @@ int main(void) {
 #endif
     const char *dirs[]={DATA_ROOT,games_dir,saves_dir,system_dir};
     for(size_t i=0;i<4;i++) { if(mkdir(dirs[i],0777)) { struct stat st; if(stat(dirs[i],&st) || !S_ISDIR(st.st_mode)) { nps64_log("No se puede crear %s\n",dirs[i]); return 1; } } }
-#if defined(NPS64_PUBLIC_RELEASE)
+#if defined(NPS64_CORE_NEXT)
+    nps64_log_init(DATA_ROOT "/next-game-test.log");
+    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/next-game-crash.log");
+    nps64_log("NPS64 Mupen64Plus-Next Test 00.06; HLE Vulkan integration; aligned RDRAM; safe startup; isolated saves\n");
+#elif defined(NPS64_PUBLIC_RELEASE)
     nps64_log_init(DATA_ROOT "/nps64.log");
     crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash.log");
     nps64_log("NPS64 by lTunix " NPS64_VERSION "; Vulkan; synchronous FullSync; audio recovery; no session cap\n");
 #elif defined(NPS64_GPU_GAME_TEST)
     nps64_log_init(DATA_ROOT "/vulkan-game-test.log");
-    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.75.log");
-    nps64_log("NPS64 Vulkan Game Test 00.75; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
+    crash_capture_ready=nps64_gpu_crashlog_init(DATA_ROOT "/vulkan-game-crash-00.76.log");
+    nps64_log("NPS64 Vulkan Game Test 00.76; compiler worker 8MiB; cached readback; split RDP; transfer profiling; resource guard; session cap disabled; hybrid asynchronous shaders; compact logs; isolated title\n");
 #else
     nps64_log_init(DATA_ROOT "/nps64.log");
 #endif
 #if defined(NPS64_GPU_GAME_TEST)
     nps64_log("[gpu] physical compute probes passed; game workloads still experimental\n");
 #elif defined(NPS64_HLE_GAME)
-    nps64_log("NPS64 00.75 Ari64 / Angrylion + Vulkan game geometry sequence\n");
+    nps64_log("NPS64 00.76 Ari64 / Angrylion + Vulkan game geometry sequence\n");
 #elif defined(NPS64_GPU_EXPERIMENTAL)
-    nps64_log("NPS64 00.75 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
+    nps64_log("NPS64 00.76 EXPERIMENTAL core 890323d Ari64 / Vulkan color raster\n");
 #elif defined(NPS64_GPU) && defined(__ORBIS__)
-    nps64_log("NPS64 00.75 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
+    nps64_log("NPS64 00.76 core 890323d Ari64 / Vulkan quarantined + Angrylion\n");
 #elif defined(NPS64_GPU)
-    nps64_log("NPS64 00.75 core 890323d Ari64 / Vulkan + Angrylion\n");
+    nps64_log("NPS64 00.76 core 890323d Ari64 / Vulkan + Angrylion\n");
 #else
 #ifdef NPS64_CPU_RDP_PGO
     nps64_log("NPS64 by lTunix " NPS64_VERSION " CPU ONLY core 890323d Ari64 / Angrylion PGO\n");
@@ -1253,6 +1336,19 @@ int main(void) {
 #endif
     if(retro_api_version()!=RETRO_API_VERSION) { notify(nps64_tr("ABI libretro incompatible")); platform_shutdown(); free(native_frame); return 1; }
     retro_set_environment(environment); retro_set_video_refresh(video_refresh);
+#ifdef NPS64_CORE_NEXT
+    {
+        struct retro_system_info core_info;
+        retro_get_system_info(&core_info);
+        nps64_log("[core] name=%s version=%s rsp=%s migration_test=1\n",core_info.library_name,core_info.library_version,
+#ifdef NPS64_NEXT_HLE
+                  "HLE with paraLLEl-RSP fallback"
+#else
+                  "paraLLEl-RSP"
+#endif
+                  );
+    }
+#endif
     retro_set_audio_sample(audio_sample); retro_set_audio_sample_batch(audio_batch);
     retro_set_input_poll(input_poll); retro_set_input_state(input_state);
     game_count=library_scan(games_dir,games,512);
@@ -1611,7 +1707,22 @@ present_frame:
             perf_gpu_ms=1000*gpu_sum/perf_samples;perf_draw_ms=1000*draw_sum/perf_samples;perf_flip_ms=1000*flip_sum/perf_samples;
             nps64_log("[perf] state=%s fps=%.2f vi_fps=%.2f video_fps=%.2f target=%.2f speed_pct=%.1f cpu=%s workers=%u requested_workers=%u vi_mode=%s rdp_ms=%.3f vi_ms=%.3f poll_ms=%.3f core_ms=%.3f draw_ms=%.3f flip_ms=%.3f gpu_ms=%.3f pace_ms=%.3f sleep_over_ms=%.3f late=%u frames=%llu video=%d visible=%d\n",running?(paused?"pause":"game"):"library",ui_fps,game_fps,video_fps,av.timing.fps,av.timing.fps>0?100*game_fps/av.timing.fps:0,use_jit?"Ari64":"cached",nps64_core_workers(),diagnostic_workers,filtered_vi?"filtered":"fast",perf_rdp_ms,perf_vi_ms,perf_poll_ms,perf_core_ms,perf_draw_ms,perf_flip_ms,perf_gpu_ms,1000*pace_sum/perf_samples,1000*pace_overshoot_sum/perf_samples,late_frames,(unsigned long long)core_frames,first_video,visible_video);
             if(use_gpu && nps64_parallel_perf_take)nps64_log("[rdp-times] list_ms=%.3f vi_ms=%.3f fullsync_ms=%.3f fullsync_calls=%u list_includes_fullsync=1 vi_includes_readback=1\n",1000*rdp_sum/perf_samples,1000*vi_sum/perf_samples,1000*fullsync_sum/perf_samples,fullsync_calls);
+            if(nps64_hle_detail_take){double vertex,triangle;unsigned vs,ts;nps64_hle_detail_take(&vertex,&triangle,&vs,&ts);
+                nps64_log("[hle-detail] vertex_ms=%.3f triangle_ms=%.3f vertex_samples=%u triangle_samples=%u strides=32,128 sampled_wall_estimate=1 excludes_backend_wait=1 clock=platform_tsc timer_overhead_corrected=1 jittered=1\n",1000*vertex/perf_samples,1000*triangle/perf_samples,vs,ts);}
             if(hle_calls){double other=core_sum-hle_sum-vi_sum;nps64_log("[hle-cpu] task_ms=%.3f calls=%u core_other_est_ms=%.3f task_includes_rdp_wait=1 includes_streaming_slices=1 stream_fallbacks=%u\n",1000*hle_sum/perf_samples,hle_calls,1000*(other>0?other:0)/perf_samples,nps64_hle_stream_fallback_take?nps64_hle_stream_fallback_take():0);}
+#ifdef NPS64_NEXT_HLE
+            {
+                double rsp,fallback;unsigned tasks,forwards;
+                nps64_next_rsp_perf_take(&rsp,&fallback,&tasks,&forwards);
+#ifdef NPS64_NEXT_GEOMETRY_FAST
+                uint64_t direct_triangles,culled_triangles;
+                nps64_next_geometry_take(&direct_triangles,&culled_triangles);
+                nps64_log("[next-geometry] direct_triangles=%llu culled=%llu exact_rsp_writer=1\n",(unsigned long long)direct_triangles,(unsigned long long)culled_triangles);
+#endif
+                double other=core_sum-rsp-vi_sum;
+                nps64_log("[next-rsp] wall_ms=%.3f fallback_ms=%.3f core_other_est_ms=%.3f tasks=%u fallback_tasks=%u includes_rdp_wait=1 fallback_is_subset=1\n",1000*rsp/perf_samples,1000*fallback/perf_samples,1000*(other>0?other:0)/perf_samples,tasks,forwards);
+            }
+#endif
             if(use_gpu && nps64_parallel_stage_log)nps64_parallel_stage_log();
             if(use_gpu && nps64_parallel_flush_log)nps64_parallel_flush_log();
             if(use_gpu && nps64_parallel_active_rows_log)nps64_parallel_active_rows_log();

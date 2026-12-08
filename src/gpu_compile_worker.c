@@ -17,7 +17,9 @@ typedef struct {
     const VkAllocationCallbacks *allocator;VkPipeline *pipelines;
     VkResult result;
 } CompileCall;
+#include "thread_roles.h"
 static void *compile_thread(void *data) {
+    if(nps64_background_compiler_enter)nps64_background_compiler_enter();
     CompileCall *call=data;
 #ifdef __ORBIS__
     if(getenv("NPS64_GPU_API_TRACE")) {

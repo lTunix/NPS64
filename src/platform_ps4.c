@@ -109,7 +109,10 @@ static uint64_t read_ticks(void) {
 #endif
 }
 
+#include "thread_roles.h"
 void nps64_cpu_worker_enter(unsigned lane) {
+    if(lane==32 && nps64_rdp_thread_enter)nps64_rdp_thread_enter();
+    if(lane>=40 && nps64_triangle_worker_enter)nps64_triangle_worker_enter(lane-40u);
     OrbisPthread self=scePthreadSelf();
     int32_t before=-1,after=-1;
     uint64_t allowed=0;
