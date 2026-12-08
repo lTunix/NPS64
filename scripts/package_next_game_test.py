@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -66,6 +67,9 @@ def main():
         raise SystemExit('Mario Tennis must pass a real boot and gameplay/intro run')
     if manifest['public_release'] != args.public_release or hashlib.sha256((build / 'nps64.elf').read_bytes()).hexdigest() != manifest['elf_sha256']:
         raise SystemExit('Unexpected ELF or manifest')
+    public_version = manifest.get('version', '00.76')
+    if not re.fullmatch(r'[0-9]{2}\.[0-9]{2}', public_version):
+        raise SystemExit('Invalid public version in manifest')
     stage = build / 'stage'
     if stage.exists():
         raise SystemExit('Stage already exists; inspect it before replacing it')
@@ -99,7 +103,7 @@ def main():
             'Prior core save states are not loaded. Feature parity is pending. No ROMs included.\n')
         if args.public_release:
             (stage / 'TEST-NOTES.txt').unlink()
-            shutil.copyfile(ROOT / 'docs/RELEASE-00.76.md', stage / 'RELEASE-NOTES.txt')
+            shutil.copyfile(ROOT / ('docs/RELEASE-' + public_version + '.md'), stage / 'RELEASE-NOTES.txt')
         # Regenerate shipped assets from the current checkout, never from stale staging.
         from PIL import Image
         shutil.copyfile(ROOT / 'assets/font.bin', stage / 'font.bin')
@@ -116,7 +120,7 @@ def main():
         shutil.copyfile(core / 'LICENSE', stage / 'MUPEN64PLUS-NEXT-LICENSE.txt')
         content, title_id, version = 'IV0000-NPSN00064_00-NPS64NEXTTEST000', 'NPSN00064', '00.30'
         if args.public_release:
-            content, title_id, version = 'IV0000-NPSX00064_00-NPS64PS400000000', 'NPSX00064', '00.76'
+            content, title_id, version = 'IV0000-NPSX00064_00-NPS64PS400000000', 'NPSX00064', public_version
         assert len(content) == 36
         sfo = stage / 'sce_sys/param.sfo'
         sfo.unlink()
@@ -133,7 +137,7 @@ def main():
         out = build / 'packages'
         out.mkdir(exist_ok=True)
         run([pkgtool, 'pkg_build', 'next.gp4', out], stage)
-        pkg = out / ('NPS64-by-lTunix-00.76.pkg' if args.public_release else 'NPS64-Next-Game-Test-00.30.pkg')
+        pkg = out / (('NPS64-by-lTunix-' + public_version + '.pkg') if args.public_release else 'NPS64-Next-Game-Test-00.30.pkg')
         (out / (content + '.pkg')).rename(pkg)
         with (build / 'pkg-validation.log').open('w') as validation:
             subprocess.run([str(pkgtool), 'pkg_validate', '--verbose', str(pkg)], env=env, stdout=validation, check=True)

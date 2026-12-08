@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-de.svg" alt="PKG herunterladen" height="44"></a>
-  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-de.svg" alt="Versionshinweise" height="44"></a>
+  <a href="docs/RELEASE-00.77.md"><img src="assets/readme/notes-de.svg" alt="Versionshinweise" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-de.svg" alt="Problem melden" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-de.svg" alt="Mit PayPal spenden" height="44"></a>
 </p>
@@ -33,14 +33,15 @@
 
 Lade die **PKG-Datei** herunter. Der Link öffnet immer die neueste veröffentlichte Version. Die Anwendung ist noch in Entwicklung; deine Tests helfen bei der Verbesserung.
 
-## Neu in 00.76
+## Neu in 00.77
 
+- Stack-Korrektur im Updater: kleinere Puffer und expliziter Thread-Stack verhindern Abstürze. Bei Fehlern des alten Updaters das korrigierte PKG manuell installieren.
 - Mupen64Plus-Next mit Ari64 und Vulkan integriert. PS4-Tests bestätigen deutliche Verbesserungen in Conker’s Bad Fur Day, Army Men und Mario Tennis.
 - Asynchrone HLE-Grafikverarbeitung sowie optimierte Transformationen, Beleuchtung und Dreiecksausgabe bei erhaltener CPU/GPU-Synchronisation.
 - Vulkan-Bibliothek mit bestätigten 60 FPS auf PS4: gestapelte 3D-Module, texturierte N64-Konsole, Einsteckanimation, Zoom, Überblendung und Ton.
 - Sechs Sprachen: Englisch als Standard, Spanisch, Japanisch, Französisch, Deutsch und brasilianisches Portugiesisch; übersetzte Dokumentation.
 - Regionale Cover passend zur ROM, UTF-8-Dateinamen und verbessertes Standardcover.
-- Korrekturen für Mario Tennis VC, experimentelles SM64-Breitbild, Zustandswiederherstellung, Pausenmenü und GameShark. [Vollständige Hinweise](docs/RELEASE-00.76.md).
+- Korrekturen für Mario Tennis VC, experimentelles SM64-Breitbild, Zustandswiederherstellung, Pausenmenü und GameShark. [Vollständige Hinweise](docs/RELEASE-00.77.md).
 
 ### Offene Arbeiten
 

@@ -2,6 +2,11 @@
 
 ## English
 
+### Updater correction
+
+- Smaller IO buffers and an explicit 1 MiB worker stack prevent stack exhaustion during update checks, existing-PKG verification and downloads.
+- Manual installation is required to replace an older application whose updater crashes.
+
 ### Emulation and performance
 
 - **Mupen64Plus-Next integration:** Ari64 x86-64 dynamic recompilation, HLE graphics/audio and the Vulkan renderer, with paraLLEl-RSP fallback for unsupported graphics tasks.
@@ -41,6 +46,11 @@ The user confirmed the latest game optimizations on physical PS4. Packaging reta
 Continue broader and longer-session testing; constant 60 FPS is not guaranteed. For **Majora’s Mask**, the standard Nintendo 64 cartridge edition remains recommended over **GameCube Collector’s Edition**, which showed worse audio and performance in PS4 testing.
 
 ## Español
+
+### Corrección del actualizador
+
+- Búferes de E/S más pequeños y una pila explícita de 1 MiB evitan agotar la pila al buscar actualizaciones, verificar un PKG existente o descargarlo.
+- Si el actualizador instalado se cierra, esta corrección se instala manualmente.
 
 ### Emulación y rendimiento
 

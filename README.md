@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-en.svg" alt="Download the latest PKG" height="44"></a>
-  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-en.svg" alt="Release notes" height="44"></a>
+  <a href="docs/RELEASE-00.77.md"><img src="assets/readme/notes-en.svg" alt="Release notes" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-en.svg" alt="Report an issue" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-en.svg" alt="Donate with PayPal" height="44"></a>
 </p>
@@ -42,15 +42,16 @@ Compatibility, performance and usability are still improving. Some games may hav
 
 Download the **PKG** file. This link always opens the latest published release. Releases are under development; your testing helps improve them.
 
-## What’s new in 00.76
+## What’s new in 00.77
 
+- Updater stack fix: smaller IO buffers and an explicit worker stack prevent crashes during package verification/download. Install the corrected package manually if the old updater closes.
 - Mupen64Plus-Next integration with Ari64 recompilation and Vulkan rendering. PS4 testing confirms substantial improvements in Conker’s Bad Fur Day, Army Men and Mario Tennis.
 - Asynchronous HLE graphics processing, optimized vertex transforms, lighting and triangle emission, with synchronized CPU/GPU work and fallback for unsupported microcode.
 - Vulkan-rendered library and menus, confirmed at 60 FPS on PS4; stacked 3D cartridges, a textured N64 console, insertion animation, camera zoom, fade and insertion sound.
 - Six interface languages: English (default), Spanish, Japanese, French, German and Brazilian Portuguese. Includes localized documentation.
 - Regional cover recovery based on each ROM, improved filename matching, UTF-8 support and a default cover when artwork is unavailable.
 - Fixes for Mario Tennis VC startup, SM64 experimental widescreen and state restoration, pause-menu alignment and GameShark handling.
-- Keeps live native / 2× resolution, per-game display settings, verified update downloads and the original application identity. [Full release notes](docs/RELEASE-00.76.md).
+- Keeps live native / 2× resolution, per-game display settings, verified update downloads and the original application identity. [Full release notes](docs/RELEASE-00.77.md).
 
 ### Remaining work
 

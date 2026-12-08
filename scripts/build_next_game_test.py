@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 
@@ -42,6 +43,8 @@ def main():
             raise SystemExit('Tested GPU library changed: ' + filename)
     libraries = [Path(p) for p in json.loads((gpu / 'libraries.json').read_text())]
     libraries = [probe / 'libamd_common.a' if p.name == 'libamd_common.a' else p for p in libraries]
+    version = re.search(r'^#define NPS64_VERSION "([0-9]{2}\.[0-9]{2})"$',
+                        (ROOT / 'src/version.h').read_text(), re.M).group(1)
     flags = ['-DNPS64_CORE_NEXT', '-DNPS64_VULKAN_UI', '-DNPS64_GPU', '-DNPS64_GPU_GAME_TEST',
              '-DNPS64_GPU_PRESENT_TEST', '-DNPS64_AUDIO_BUFFER_TEST', '-DNPS64_AUDIO_CLEAN_TEST',
              '-DNPS64_IMAGE_SMOOTH_TEST', '-DNPS64_INTERNAL_2X_TEST', '-DNPS64_GPU_BORROW_TEST',
@@ -54,7 +57,7 @@ def main():
     if args.public_release:
         flags += ['-DNPS64_PUBLIC_RELEASE', '-DNPS64_UPDATES']
         flags = [f for f in flags if not f.startswith('-DNPS64_UI_VERSION=')]
-        flags += ['-DNPS64_UI_VERSION="00.76"']
+        flags += ['-DNPS64_UI_VERSION="' + version + '"']
     if manifest.get('hle_graphics'):
         flags += ['-DNPS64_NEXT_HLE']
     if manifest.get('geometry_fast'):
@@ -106,6 +109,7 @@ def main():
         run(['python3', ROOT / 'scripts/check_gpu_boot.py', build / 'nps64.elf'])
     result = {'core': manifest, 'elf': str(build / 'nps64.elf'),
               'elf_sha256': hashlib.sha256((build / 'nps64.elf').read_bytes()).hexdigest(),
+              'version': version if args.public_release else '00.30',
               'hardware_validated': False, 'save_directory': '/data/NPS64/saves' if args.public_release else '/data/NPS64/next-test-saves',
               'log': '/data/NPS64/nps64.log' if args.public_release else '/data/NPS64/next-game-test.log', 'updater_enabled': args.public_release,
               'feature_validation': 'user-confirmed PS4 core; public package integration checked separately' if args.public_release else 'pending', 'public_release': args.public_release}

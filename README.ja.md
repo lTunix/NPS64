@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/lTunix/NPS64/releases/latest"><img src="assets/readme/download-ja.svg" alt="最新PKGをダウンロード" height="44"></a>
-  <a href="docs/RELEASE-00.76.md"><img src="assets/readme/notes-ja.svg" alt="リリースノート" height="44"></a>
+  <a href="docs/RELEASE-00.77.md"><img src="assets/readme/notes-ja.svg" alt="リリースノート" height="44"></a>
   <a href="https://github.com/lTunix/NPS64/issues"><img src="assets/readme/issue-ja.svg" alt="問題を報告" height="44"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=XMVFTFEQKX8Q8"><img src="assets/readme/donate-ja.svg" alt="PayPalで寄付" height="44"></a>
 </p>
@@ -33,14 +33,15 @@
 
 **PKG**ファイルをダウンロードしてください。リンクは常に最新の公開リリースを開きます。開発中のため、テスト結果の報告が改善に役立ちます。
 
-## 00.76の変更点
+## 00.77の変更点
 
+- 更新処理のスタック不足を修正。小さい入出力バッファと専用スタックを使用します。旧版が終了する場合は修正版PKGを手動でインストールしてください。
 - Mupen64Plus-Next、Ari64、Vulkanを統合。PS4でConker’s Bad Fur Day、Army Men、Mario Tennisの大幅な性能改善を確認しました。
 - HLEグラフィックスの非同期処理と、頂点変換・照明・三角形処理を最適化。CPU/GPU同期を維持します。
 - VulkanライブラリはPS4で60 FPSを確認。積み重ねた3Dカートリッジ、N64本体、挿入アニメーション、ズーム、フェード、挿入音を追加。
 - 英語（初期設定）、スペイン語、日本語、フランス語、ドイツ語、ブラジルポルトガル語に対応。
 - ROM地域別のカバー取得、UTF-8ファイル名、代替カバーを改善。
-- Mario Tennis VCの起動、SM64の実験的ワイド画面とステート復元、ポーズメニュー、GameShark処理を修正。[詳細](docs/RELEASE-00.76.md)。
+- Mario Tennis VCの起動、SM64の実験的ワイド画面とステート復元、ポーズメニュー、GameShark処理を修正。[詳細](docs/RELEASE-00.77.md)。
 
 ### 残っている課題
 
