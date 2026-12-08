@@ -23,13 +23,19 @@ Se normalizan los órdenes de bytes z64, v64 y n64. No se selecciona un parche p
 
 Los códigos de proyección proceden de las publicaciones originales de gamemasterplc: [Mario USA](https://sites.google.com/site/gamemasterplcscheatcodes/nintendo-64/super-mario-64-ntsc-u) y [Smash USA](https://sites.google.com/site/gamemasterplcscheatcodes/nintendo-64/super-smash-bros-ntsc-u). Se incluyen solo los códigos Widescreen, no códigos de desbloqueo, velocidad ni los enablers de hardware GameShark.
 
+### Corrección de visibilidad de Mario 64
+
+El código antiguo `8127D55E 47E0` multiplicaba por 3,5 el ángulo del cálculo de visibilidad. La mansión usa un FOV cercano a 60 grados: ese ángulo supera los 90 grados, la tangente pasa a ser negativa y se descartan objetos que deberían verse. El perfil corregido conserva la conversión angular original y multiplica el límite horizontal por el mismo aspecto de la proyección (`0x3FE30000`). Mantiene los límites de profundidad y la opción en vivo. El cálculo original y su omisión del aspecto están documentados en [`obj_is_in_view`](https://github.com/n64decomp/sm64/blob/master/src/game/rendering_graph_node.c).
+
+La modificación reutiliza cuatro instrucciones dentro de esa función, sin reservar RAM adicional. Sus originales verificados permiten restaurar las instrucciones NOP y recuperar estados que contienen el código antiguo, incluso sin una captura previa de esos originales. Solo se aceptan valores originales, parcheados o la constante antigua conocida; se comprueban instrucciones vecinas antes de escribir y se conserva la invalidación del recompilador.
+
 ## Aplicación y reversión en vivo
 
 Cada perfil se registra una sola vez en un índice interno reservado (4096), fuera del catálogo visible (0–4095). Activar/desactivar cambia únicamente su estado habilitado y conserva las capturas de valores originales; no reconstruye todos los cheats ni reinicia el núcleo. La aplicación y restauración ocurren en la siguiente VI al continuar.
 
 Las escrituras del perfil esperan memoria inicializada (no capturan 0000/FFFF como original). Después solo se escriben valores que coincidan con el original capturado o el parche aplicado. Al desactivar se restaura una dirección únicamente si aún contiene el valor del parche: no se pisa una superposición que el juego haya reemplazado. Se conservan las comprobaciones de límites, alineación e invalidación del recompilador. Los cheats normales conservan su comportamiento anterior.
 
-Los estados incluyen RAM y pueden contener modificaciones: la prueba de restauración de valores de estados cubre una misma sesión con originales ya capturados; no garantiza limpiar un estado parcheado cargado como primera imagen de RAM en una sesión nueva. Para la primera validación, iniciar normalmente y usar las partidas del juego. La ampliación de vista puede exponer recorte de objetos, elementos 2D o HUD estirados; su corrección y el coste en PS4 se validan por juego.
+Los estados incluyen RAM y pueden contener modificaciones. Las instrucciones estáticas verificadas de Mario 64 admiten restauración desde estados antiguos y parcheados sin historial previo. Las superposiciones dinámicas y los otros perfiles mantienen la restauración basada en originales capturados durante la sesión. La ampliación de vista puede exponer recorte de objetos, elementos 2D o HUD estirados; su corrección y el coste en PS4 se validan por juego.
 
 ## Validación
 

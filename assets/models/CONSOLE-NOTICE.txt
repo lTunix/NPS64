@@ -1,0 +1,16 @@
+N64 console in the NPS64 library and launch animation
+
+Model: n64-v2, from Low-poly Pixely Consoles! by Dorran
+https://dorran.itch.io/low-poly-pixely-consoles
+Author: Dorran / @DorranVtuber
+Retrieved: 2026-11-23
+
+The author permits use in games, art projects and streams, requests credit
+where appropriate, and prohibits reuploading or reselling the asset pack.
+The downloaded README also permits use and prohibits resale/reupload.
+
+NPS64 incorporates the triangulated model and an adapted 512px material in
+its application. The original FBX, full-resolution texture and asset pack are
+not distributed as standalone assets.
+This model is not offered as a standalone asset or under NPS64's code license.
+Obtain the original model and its terms from the author at the URL above.

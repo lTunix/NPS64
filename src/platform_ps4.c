@@ -2,6 +2,7 @@
 #include "frame_capture.h"
 #endif
 #include "platform.h"
+#include "ui_font.h"
 #include "input_ps4.h"
 #include "log.h"
 #include "scanout_copy.h"
@@ -9,6 +10,7 @@
 #include "overlay_cache.h"
 #endif
 #include "audio_queue.h"
+#include "ui_audio.h"
 #include "audio_stretch.h"
 #include "audio_resampler.h"
 #include <orbis/libkernel.h>
@@ -77,7 +79,10 @@ static void rumble_stop(unsigned port) {
 }
 void platform_rumble_clear(void) {for(unsigned i=0;i<4;i++) rumble_stop(i);}
 static unsigned char font[128*8*16];
+static unsigned char *unicode_font;
 static Nps64AudioQueue audio_queue;
+static Nps64UiAudio ui_audio;
+static int16_t *ui_audio_samples;
 static int audio_stop,audio_failed,audio_priority_result,audio_output_error;
 static unsigned audio_blocks;
 #ifndef NPS64_AUDIO_DIRECT_TEST
@@ -104,7 +109,10 @@ static uint64_t read_ticks(void) {
 #endif
 }
 
+#include "thread_roles.h"
 void nps64_cpu_worker_enter(unsigned lane) {
+    if(lane==32 && nps64_rdp_thread_enter)nps64_rdp_thread_enter();
+    if(lane>=40 && nps64_triangle_worker_enter)nps64_triangle_worker_enter(lane-40u);
     OrbisPthread self=scePthreadSelf();
     int32_t before=-1,after=-1;
     uint64_t allowed=0;
@@ -139,6 +147,7 @@ static void *audio_worker(void *unused) {
         nps64_audio_take_smooth(&audio_queue,&audio_stretch,blocks[current]);
         __atomic_store_n(&audio_tempo_ppm,(unsigned)(audio_stretch.tempo*1000000),__ATOMIC_RELAXED);
 #endif
+        nps64_ui_audio_mix(&ui_audio,blocks[current],NPS64_AUDIO_BLOCK);
         int result=sceAudioOutOutput(audio,blocks[current]);
         if(result<0) {
             __atomic_store_n(&audio_output_error,result,__ATOMIC_RELAXED);
@@ -247,6 +256,26 @@ bool platform_init(void) {
     if(!f) goto fail;
     bool font_ok=fread(font,1,sizeof(font),f)==sizeof(font); fclose(f);
     if(!font_ok) goto fail;
+#ifndef UI_FONT_PATH
+#define UI_FONT_PATH "/app0/ui-font.bin"
+#endif
+    unicode_font=nps64_font_load(UI_FONT_PATH);
+#ifndef UI_AUDIO_PATH
+#define UI_AUDIO_PATH "/app0/insert-cartridge.pcm"
+#endif
+    FILE *sound=fopen(UI_AUDIO_PATH,"rb");
+    if(sound){
+        if(!fseek(sound,0,SEEK_END)){
+            long bytes=ftell(sound);
+            if(bytes>0&&bytes<=48000*4*3&&bytes%4==0&&!fseek(sound,0,SEEK_SET)){
+                ui_audio_samples=malloc((size_t)bytes);
+                if(ui_audio_samples&&fread(ui_audio_samples,1,(size_t)bytes,sound)==(size_t)bytes){ui_audio.samples=ui_audio_samples;ui_audio.frames=(size_t)bytes/4;}
+                else {free(ui_audio_samples);ui_audio_samples=NULL;}
+            }
+        }
+        fclose(sound);
+    }
+    nps64_log("[ui-audio] insert effect frames=%zu rate=48000 preloaded=%u\n",ui_audio.frames,ui_audio.samples!=NULL);
     BOOT("platform: font ready; AudioOut init begin");
     if(sceAudioOutInit()>=0) audio=sceAudioOutOpen(ORBIS_USER_SERVICE_USER_ID_SYSTEM,ORBIS_AUDIO_OUT_PORT_TYPE_MAIN,0,NPS64_AUDIO_BLOCK,48000,ORBIS_AUDIO_OUT_PARAM_FORMAT_S16_STEREO);
     RESULT("AudioOut open",audio);
@@ -428,7 +457,9 @@ void platform_audio(const int16_t *samples,size_t frames,double rate) {
 #endif
     }
 }
+void platform_ui_sound(bool play){nps64_ui_audio_request(&ui_audio,play);}
 void platform_audio_clear(void) {
+    platform_ui_sound(false);
     /* Consumer clears its own read index on the next output boundary. */
     nps64_audio_reset(&audio_queue);
     nps64_resampler_reset(&audio_resampler);
@@ -445,14 +476,31 @@ void platform_sleep(double seconds) {
 }
 void platform_text(int x,int y,const char *text,uint32_t color,int scale) {
     uint32_t *fb=platform_framebuffer();
-    for(;*text;text++,x+=8*scale) {
-        unsigned c=(unsigned char)*text; if(c>127)c='?';
-        for(int gy=0;gy<16;gy++) for(int gx=0;gx<8;gx++) {
-            if(font[c*128+gy*8+gx]<80) continue;
-            for(int dy=0;dy<scale;dy++) for(int dx=0;dx<scale;dx++) {
-                int px=x+gx*scale+dx,py=y+gy*scale+dy;
-                if(px>=0 && py>=0 && px<SCREEN_W && py<SCREEN_H) fb[py*SCREEN_W+px]=color;
+    for(;*text;) {
+        unsigned c=nps64_utf8_next(&text);
+        const unsigned char *g=unicode_font?nps64_font_record(unicode_font,c)+4+4*NPS64_UI_GLYPH:NULL;
+        if(c<128||!g){
+            if(c>127)c='?';
+            for(int gy=0;gy<16;gy++)for(int gx=0;gx<8;gx++){
+                if(font[c*128+gy*8+gx]<80)continue;
+                for(int dy=0;dy<scale;dy++)for(int dx=0;dx<scale;dx++){
+                    int px=x+gx*scale+dx,py=y+gy*scale+dy;
+                    if(px>=0&&py>=0&&px<SCREEN_W&&py<SCREEN_H)fb[py*SCREEN_W+px]=color;
+                }
             }
+            x+=8*scale;
+        }else{
+            for(int gy=0;gy<16;gy++)for(int gx=0;gx<16;gx++){
+                unsigned alpha=g[1+gy*16+gx];if(!alpha)continue;
+                for(int dy=0;dy<scale;dy++)for(int dx=0;dx<scale;dx++){
+                    int px=x+gx*scale+dx,py=y+gy*scale+dy;
+                    if(px<0||py<0||px>=SCREEN_W||py>=SCREEN_H)continue;
+                    uint32_t old=fb[py*SCREEN_W+px],result=0xff000000;
+                    for(unsigned sh=0;sh<24;sh+=8)result|=((((color>>sh&255)*alpha+(old>>sh&255)*(255-alpha))/255)<<sh);
+                    fb[py*SCREEN_W+px]=result;
+                }
+            }
+            x+=g[0]*scale;
         }
     }
 }
@@ -461,12 +509,14 @@ void platform_shutdown(void) {
 #ifdef NPS64_GPU_PRESENT_TEST
     platform_gpu_scanout_unregister();
 #endif
+    free(unicode_font);unicode_font=NULL;
     free(canvas);canvas=NULL;
     for(int i=0;i<4;i++) if(handles[i]>=0) scePadClose(handles[i]);
     if(audio_thread_started) {
         __atomic_store_n(&audio_stop,1,__ATOMIC_RELEASE); pthread_join(audio_thread,NULL);
         audio_thread_started=false;
     }
+    free(ui_audio_samples);ui_audio_samples=NULL;memset(&ui_audio,0,sizeof ui_audio);
     if(audio>=0) { sceAudioOutOutput(audio,NULL); sceAudioOutClose(audio); }
     if(video>=0) { wait_flip(pending_flip);if(buffers_registered) sceVideoOutUnregisterBuffers(video,0); sceVideoOutClose(video); }
     if(memory) sceKernelMunmap(memory,memory_size);

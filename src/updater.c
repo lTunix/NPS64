@@ -25,16 +25,21 @@ static Nps64UpdaterState current_state=NPS64_UPDATER_IDLE;
 static Nps64Release pending_release;
 static uint64_t received_bytes;
 static unsigned progress_percent;
-static char status_text[2][160]={"Updates: not checked","Actualizaciones: sin consultar"};
+static char status_text[NPS64_LANGUAGE_COUNT][160]={"Updates: not checked","Actualizaciones: sin consultar"};
 static bool cancelled(void){return __atomic_load_n(&stopping,__ATOMIC_ACQUIRE)!=0||__atomic_load_n(&cancel_download,__ATOMIC_ACQUIRE)!=0;}
 static void status(const char *format,...) {
     va_list args;va_start(args,format);pthread_mutex_lock(&mutex);
     for(unsigned i=0;i<NPS64_LANGUAGE_COUNT;i++){va_list copy;va_copy(copy,args);vsnprintf(status_text[i],sizeof(status_text[i]),nps64_tr_language(format,i),copy);va_end(copy);}
     pthread_mutex_unlock(&mutex);va_end(args);
 }
+/* Called with mutex held; a language switch also updates existing notices. */
+static const char *localized_status(void){
+    unsigned language=nps64_language();
+    return status_text[language][0]?status_text[language]:nps64_tr_language("Actualizaciones: sin consultar",language);
+}
 static void set_state(Nps64UpdaterState st){pthread_mutex_lock(&mutex);current_state=st;pthread_mutex_unlock(&mutex);}
 void nps64_updater_status(char *text,size_t capacity,bool *active) {
-    pthread_mutex_lock(&mutex);if(text&&capacity)snprintf(text,capacity,"%s",status_text[nps64_language()]);if(active)*active=busy;pthread_mutex_unlock(&mutex);
+    pthread_mutex_lock(&mutex);if(text&&capacity)snprintf(text,capacity,"%s",localized_status());if(active)*active=busy;pthread_mutex_unlock(&mutex);
 }
 void nps64_updater_info(Nps64UpdaterInfo *info) {
     if(!info)return;
@@ -48,7 +53,7 @@ void nps64_updater_info(Nps64UpdaterInfo *info) {
     info->size=pending_release.size;
     info->received=received_bytes;
     info->percent=progress_percent;
-    snprintf(info->status,sizeof(info->status),"%s",status_text[nps64_language()]);
+    snprintf(info->status,sizeof(info->status),"%s",localized_status());
     pthread_mutex_unlock(&mutex);
 }
 void nps64_updater_set_confirm_mode(bool enabled){pthread_mutex_lock(&mutex);confirm_mode=enabled;pthread_mutex_unlock(&mutex);}

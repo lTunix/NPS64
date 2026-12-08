@@ -42,7 +42,12 @@ static void wait_done(char text[160]) {
     for(unsigned i=0;i<5000;i++){bool active;nps64_updater_status(text,160,&active);if(!active)return;usleep(1000);}assert(!"updater timed out");
 }
 static void run(int test_mode,const char *expected,bool file_expected) {
-    mode=test_mode;package_requests=0;nps64_updater_init();char text[160];wait_done(text);nps64_updater_shutdown();assert(strstr(text,expected));nps64_language_set(NPS64_LANG_ENGLISH);char english[160];nps64_updater_status(english,sizeof(english),NULL);assert(*english&&strcmp(english,text));nps64_language_set(NPS64_LANG_SPANISH);
+    mode=test_mode;package_requests=0;nps64_updater_init();char text[160];wait_done(text);nps64_updater_shutdown();assert(strstr(text,expected));nps64_language_set(NPS64_LANG_ENGLISH);char english[160];nps64_updater_status(english,sizeof(english),NULL);assert(*english&&strcmp(english,text));for(unsigned lang=NPS64_LANG_JAPANESE;lang<NPS64_LANGUAGE_COUNT;lang++){
+        nps64_language_set(lang);char localized[160];nps64_updater_status(localized,sizeof localized,NULL);
+        Nps64UpdaterInfo info;nps64_updater_info(&info);
+        assert(*localized&&strcmp(localized,english)&&!strcmp(info.status,localized));
+    }
+    nps64_language_set(NPS64_LANG_SPANISH);
     assert((access(TARGET,F_OK)==0)==file_expected);assert(access(TARGET ".part",F_OK)!=0);
 }
 static void sha_vectors(void) {

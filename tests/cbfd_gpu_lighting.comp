@@ -1,0 +1,47 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+// Research path: batched exact CBFD lighting, not enabled in the game renderer.
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) buffer Data { int data[]; };
+layout(push_constant) uniform Range { uint first; uint count; } range;
+int signedByte(int x) { return (x<<24)>>24; }
+int directionDot(ivec3 normal,ivec3 dir) {
+    int64_t acc=int64_t(32768);
+    for(int a=0;a<3;a++)acc+=int64_t(2)*int64_t(signedByte(normal[a])*256)*int64_t(signedByte(dir[a])*256);
+    int64_t hi=acc>>16;
+    return (acc<0?0:hi>32767?65535:int(hi))&32767;
+}
+ivec3 load3(int a) { return ivec3(data[a],data[a+1],data[a+2]); }
+void main() {
+    uint id=gl_GlobalInvocationID.x;
+    if(id>=range.count)return;
+    int vertex=int(range.first+id),v=4+data[0]*204+vertex*16;
+    int context=4+data[v+3]*204;
+    ivec3 pos=load3(v),normal=load3(v+4),color=load3(v+8);
+    int last=data[context+200]-1;
+    ivec3 sum=load3(context+(last+1)*4)&255;
+    if(last>=0)sum+=((load3(context+last*4)&255)*directionDot(normal,load3(context+64+last*4)))>>15;
+    int64_t px=((int64_t(pos.x)+int64_t(data[context+192]))*int64_t(data[context+196]))>>16;
+    int64_t py=((int64_t(pos.y)+int64_t(data[context+193]))*int64_t(data[context+197]))>>16;
+    int64_t pz=((int64_t(pos.z)+int64_t(data[context+194]))*int64_t(data[context+198]))>>16;
+    for(int l=last-1;l>=0;l--) {
+        ivec3 lp=load3(context+128+l*4);
+        int64_t dx=px-int64_t(lp.x),dy=py-int64_t(lp.y),dz=pz-int64_t(lp.z);
+        int64_t len=(int64_t(2)*(dx*dx+dy*dy+dz*dz))>>16;
+        int64_t intensity;
+        if(len<=0)intensity=int64_t(32767);
+        else {
+            int64_t numerator=int64_t(data[context+128+l*4+3])*int64_t(2048);
+            // Exact 32-bit divide whenever valid; retain full-width fallback.
+            intensity=(numerator>=0&&numerator<=int64_t(0xffffffffu)&&len<=int64_t(0xffffffffu))?
+                int64_t(uint(numerator)/uint(len)):numerator/len;
+            intensity=min(intensity,int64_t(32767));
+        }
+        if((data[context+201]&0x00400000)!=0&&intensity>0)
+            intensity=(intensity*int64_t(directionDot(normal,load3(context+64+l*4))))>>15;
+        if(intensity>0)sum+=((load3(context+l*4)&255)*int(intensity))>>15;
+    }
+    ivec3 result=(color*min(sum,ivec3(255)))/255;
+    for(int a=0;a<3;a++)data[v+12+a]=result[a]<<16;
+    data[v+15]=data[v+11]<<16;
+}

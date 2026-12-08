@@ -21,8 +21,10 @@ libc.prx, libSceFios2.prx y sce_sys/about/right.sprx, tomados del SDK v0.5.4.
 Sus fuentes están en vendor/OpenOrbis/src/modules y se incluyen en el archivo
 de fuentes; docs/OpenOrbis-LICENSE.txt conserva la licencia del proyecto.
 
-La fuente rasterizada deriva de DejaVu Sans Mono. FONT-LICENSE.txt dentro del
-PKG incluye el aviso de Bitstream/DejaVu. El icono actual se incluye en `icon.jpeg`; Pillow adapta su tamaño al PKG y al README;
+Las fuentes rasterizadas derivan de DejaVu Sans Mono / DejaVu Sans y de
+Noto Sans CJK JP para los caracteres japoneses. `assets/FONT-LICENSE.txt`,
+incluido como FONT-LICENSE.txt en el PKG, conserva los avisos Bitstream/DejaVu
+y la licencia SIL Open Font License 1.1 de Noto. El icono actual se incluye en `icon.jpeg`; Pillow adapta su tamaño al PKG y al README;
 no se usan logos o imágenes de Nintendo/Sony. El nombre Nintendo 64 describe
 el sistema emulado y no implica afiliación.
 
@@ -50,3 +52,21 @@ de `port/ps4_crashlog.cpp` de [DolphinPS4](https://github.com/iHaiDeeZ/DolphinPS
 (revisión 69360a1); la captura y escritura acotada se implementan en `src/gpu_crashlog.c`.
 
 Cheats: base `mupencheat.txt` de Mupen64Plus, copyright (C) 2008 Gent, GPL-2.0-or-later, adaptada originalmente de la base Project64 con permiso. Se conserva su cabecera completa en `assets/mupencheat.txt` y se incluye `CHEAT-NOTICE.txt` en el PKG. Procedencia y hash en `assets/mupencheat.source.json`. El catálogo compilado selecciona CRC1/CRC2 y región exactos; los nombres y códigos se conservan en inglés.
+
+## Cartridge shell model
+
+The library cartridge exterior is derived from **N64 cartridge shell redux**
+by **jmsaltzman**, released under the Creative Commons Public Domain Dedication.
+Original: https://www.thingiverse.com/thing:5153622 ; download mirror and license:
+https://gamepayne.com/3D-Prints/ . NPS64 extracts a simplified exterior profile
+and supplies its own bevels, label surface and antialiased renderer. The source
+STL and supplied notice are retained under `assets/models/`.
+
+### Library console model
+
+The N64 launch animation incorporates the low-poly N64 model by [Dorran](https://dorran.itch.io/low-poly-pixely-consoles), adapted to a triangulated runtime mesh with its original UV mapping and a resized material. Used under the author’s permission for game/art projects. The original asset pack is not redistributed; see `assets/models/CONSOLE-NOTICE.txt`.
+
+El índice independiente de identidad de carátulas (`assets/cover-roms.txt`) deriva
+de los nombres y CRC de la base Mupen64Plus ya incluida, bajo GPL-2.0-or-later.
+No contiene códigos de trucos ni los activa. El audio de inserción fue aportado
+para este proyecto; su original está en `assets/audio/insert-cartridge.mp3`.

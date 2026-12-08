@@ -20,18 +20,29 @@
 #ifndef COVER_ROOT
 #define COVER_ROOT "/data/NPS64/covers"
 #endif
+#ifndef NPS64_ASSET_ROOT
+#define NPS64_ASSET_ROOT "/app0"
+#endif
+#ifndef COVER_DEFAULT_PATH
+#define COVER_DEFAULT_PATH NPS64_ASSET_ROOT "/cover-default.png"
+#endif
+#ifndef COVER_ROM_INDEX
+#define COVER_ROM_INDEX "/app0/cover-roms.txt"
+#endif
 #define LIMIT (2*1024*1024)
 typedef struct {uint32_t *pixels;int w,h,target_w,target_h;} View;
-typedef struct {unsigned references;uint32_t *pixels;int w,h;View views[2];} CoverImage;
+typedef struct {unsigned references;uint64_t generation;uint32_t *pixels;int w,h;View views[2];} CoverImage;
 typedef struct {char name[256];CoverImage *image;uint64_t token,stamp;bool attempted;} Slot;
-typedef struct {char name[256];uint64_t token;unsigned epoch;} Job;
+typedef struct {char name[256],path[PATH_CAP],key[40],filename[256];uint64_t token;unsigned epoch;} Job;
+static CoverImage *fallback;
+static uint64_t image_generation;
 static Slot slots[8];static Job queue[8],downloads[8];static unsigned count,download_count,epoch;
 static uint64_t clock_id,next_token;
 static char misses[128][17];static unsigned miss_count,miss_next;
 static pthread_mutex_t mutex=PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t ready=PTHREAD_COND_INITIALIZER,network_ready=PTHREAD_COND_INITIALIZER;
 static pthread_t thread,network_thread;static bool started,network_started,stop,paused;
-static char *catalog;static char state[96]="Caratulas: disponibles sin conexion al descargarlas";
+static char *catalog,*rom_index;static char state[96]="Caratulas: disponibles sin conexion al descargarlas";
 #ifndef COVER_CATALOG
 #define COVER_CATALOG "/app0/cover-catalog.txt"
 #endif
@@ -68,6 +79,7 @@ static uint32_t sample(const CoverImage *image,int i,int j,int dw,int dh){
 static CoverImage *image_decode(const unsigned char *data,int bytes){
     int w=0,h=0;uint32_t *pixels=decode(data,bytes,&w,&h);if(!pixels)return NULL;
     CoverImage *image=calloc(1,sizeof(*image));if(!image){free(pixels);return NULL;}
+    image->generation=__atomic_add_fetch(&image_generation,1,__ATOMIC_RELAXED);
     image->references=1;image->pixels=pixels;image->w=w;image->h=h;
     const int widths[]={396,78},heights[]={314,54};
     for(unsigned v=0;v<2;v++){
@@ -78,12 +90,13 @@ static CoverImage *image_decode(const unsigned char *data,int bytes){
     }
     return image;
 }
-static CoverImage *load_local(const char *name){
+static CoverImage *load_local(const char *name,bool *manual){
+    *manual=false;
     char key[17],path[1024],stem[256];int bytes=0;CoverImage *image=NULL;
     snprintf(stem,sizeof(stem),"%s",name);char *dot=strrchr(stem,'.');if(dot)*dot=0;
     if(!strchr(stem,'/')&&!strchr(stem,'\\')){
         snprintf(path,sizeof(path),COVER_ROOT "/%s.png",stem);unsigned char *data=read_png(path,&bytes);
-        if(data){image=image_decode(data,bytes);free(data);}
+        if(data){image=image_decode(data,bytes);free(data);if(image)*manual=true;}
     }
     if(!image){cover_key(name,key);snprintf(path,sizeof(path),COVER_ROOT "/%s.png",key);unsigned char *data=read_png(path,&bytes);if(data){image=image_decode(data,bytes);free(data);}}
     return image;
@@ -99,7 +112,7 @@ static void remember_miss(const char *name){if(missed(name))return;unsigned i=mi
 static void finish(const Job *job,CoverImage *image){
     pthread_mutex_lock(&mutex);Slot *slot=job_slot(job);
     if(!stop&&job->epoch==epoch&&!image)remember_miss(job->name);
-    if(slot){image_release(slot->image);slot->image=image;slot->attempted=true;image=NULL;
+    if(slot){if(image){image_release(slot->image);slot->image=image;image=NULL;}slot->attempted=true;
         snprintf(state,sizeof(state),"%s",slot->image?"Caratulas guardadas para usar sin conexion":"Caratula no disponible. Puedes agregar tu propio PNG.");}
     pthread_mutex_unlock(&mutex);image_release(image);
 }
@@ -114,50 +127,77 @@ static bool pop_job(Job *job,bool network){
         if(job_slot(job)){pthread_mutex_unlock(&mutex);return true;}
     }
 }
+static bool cover_source_matches(const char *name,const char *filename){
+    char key[17],path[1024],source[256];cover_key(name,key);snprintf(path,sizeof path,COVER_ROOT "/%s.source",key);
+    FILE *f=fopen(path,"rb");if(!f)return false;size_t n=fread(source,1,sizeof source,f);bool ok=!ferror(f)&&n<sizeof source;fclose(f);
+    if(!ok)return false;source[n]=0;return !strcmp(source,filename);
+}
+static bool resolve_job(Job *job){
+    // Legacy header keys survive until first load; a content key thereafter
+    // is resolved from a 64-byte header on the LOCAL worker, never UI/render.
+    char header[40];snprintf(header,sizeof header,"%s",job->key);
+    if((strlen(header)!=20||header[8]!='-'||header[17]!='-')&&*job->path){Game game;if(rom_info(job->path,&game))snprintf(header,sizeof header,"%s",game.key);}
+    if(cover_match_header(catalog,rom_index,header,job->filename,sizeof job->filename))return true;
+    return cover_match(catalog,job->name,job->filename,sizeof job->filename);
+}
 static void *worker(void *unused){
     (void)unused;Job job;
     while(pop_job(&job,false)){
-        CoverImage *image=load_local(job.name);if(image){finish(&job,image);continue;}
-        char filename[256];bool match=cover_match(catalog,job.name,filename,sizeof(filename));
-        pthread_mutex_lock(&mutex);bool online=network_started&&match&&!missed(job.name)&&job_slot(&job);
-        if(online){prune(downloads,&download_count);if(download_count<8){downloads[download_count++]=job;pthread_cond_signal(&network_ready);}else online=false;}
-        pthread_mutex_unlock(&mutex);if(!online)finish(&job,NULL);
+        bool manual=false;CoverImage *image=load_local(job.name,&manual);
+        if(image&&manual){finish(&job,image);continue;}
+        bool match=resolve_job(&job);
+        bool verified=image&&match&&cover_source_matches(job.name,job.filename);
+        if(image){finish(&job,image);if(verified||!match)continue;}
+        pthread_mutex_lock(&mutex);bool queue_full=false;bool online=network_started&&match&&!missed(job.name)&&job_slot(&job);
+        if(online){prune(downloads,&download_count);if(download_count<8){downloads[download_count++]=job;pthread_cond_signal(&network_ready);}else{online=false;queue_full=true;}}
+        pthread_mutex_unlock(&mutex);if(!online){if(queue_full){pthread_mutex_lock(&mutex);Slot *slot=job_slot(&job);if(slot)slot->attempted=true;pthread_mutex_unlock(&mutex);}else finish(&job,NULL);}
+    }
+    return NULL;
+}
+static CoverImage *download_cover(const Job *job){
+    for(unsigned source=0;source<2&&!stopping();source++){
+        double deadline=platform_time()+8.;
+        char url[1024];CoverImage *image=NULL;
+        if(!(source?cover_url_fallback(job->filename,url,sizeof url):cover_url(job->filename,url,sizeof url)))break;
+        Nps64Http http;int status=0;
+        if(nps64_http_init(&http))break;
+        if(!nps64_http_set_timeout(&http,5000000)&&!nps64_http_open(&http,url,&status)&&status==200){
+            unsigned char *data=malloc(LIMIT+1);size_t used=0;bool ok=data!=NULL;
+            while(ok&&!stopping()){
+                if(platform_time()>deadline){ok=false;break;}
+                int n=nps64_http_read(&http,data+used,LIMIT+1-used);
+                if(!n)break;if(n<0||(size_t)n>LIMIT-used){ok=false;break;}used+=(size_t)n;if(used==LIMIT){ok=false;break;}
+            }
+            if(ok&&!stopping()&&platform_time()<=deadline){
+                image=image_decode(data,(int)used);
+                if(image){char key[17],path[1024];cover_key(job->name,key);snprintf(path,sizeof path,COVER_ROOT "/%s.png",key);
+                    if(file_write_atomic(path,data,used)){snprintf(path,sizeof path,COVER_ROOT "/%s.source",key);file_write_atomic(path,job->filename,strlen(job->filename));}
+                }
+            }free(data);
+        }
+        nps64_http_term(&http);if(image)return image;
+        nps64_log("[covers] miss name=%s file=%s src=%u status=%d\n",job->name,job->filename,source,status);
     }
     return NULL;
 }
 static void *network_worker(void *unused){
     (void)unused;Job job;
     while(pop_job(&job,true)){
-        char filename[256],url[1024];CoverImage *image=NULL;
-        if(cover_match(catalog,job.name,filename,sizeof(filename))&&cover_url(filename,url,sizeof(url))&&!stopping()){
-            set_state("Descargando caratulas de Libretro...");Nps64Http http;int status=0;double deadline=platform_time()+6.;
-            if(!nps64_http_init(&http)){
-                if(!nps64_http_set_timeout(&http,3000000)&&!nps64_http_open(&http,url,&status)&&status==200){
-                    unsigned char *data=malloc(LIMIT+1);size_t used=0;bool ok=data!=NULL;
-                    while(ok&&!stopping()){
-                        if(platform_time()>deadline){ok=false;break;}
-                        int n=nps64_http_read(&http,data+used,LIMIT+1-used);
-                        if(!n)break;if(n<0||(size_t)n>LIMIT-used){ok=false;break;}used+=(size_t)n;if(used==LIMIT){ok=false;break;}
-                    }
-                    if(ok&&!stopping()&&platform_time()<=deadline){
-                        image=image_decode(data,(int)used);
-                        if(image){char key[17],path[1024];cover_key(job.name,key);snprintf(path,sizeof(path),COVER_ROOT "/%s.png",key);file_write_atomic(path,data,used);}
-                    }free(data);
-                }
-                nps64_http_term(&http);
-            }
-        }
+        set_state("Descargando caratulas de Libretro...");
+        CoverImage *image=*job.filename&&!stopping()?download_cover(&job):NULL;
         finish(&job,image);
     }
     return NULL;
 }
 void covers_init(void){
     if(started)return;mkdir(COVER_ROOT,0777);FILE *f=fopen(COVER_CATALOG,"rb");if(f){catalog=calloc(1,256*1024+1);if(catalog)fread(catalog,1,256*1024,f);fclose(f);}
+    f=fopen(COVER_ROM_INDEX,"rb");if(f){rom_index=calloc(1,128*1024+1);if(rom_index)fread(rom_index,1,128*1024,f);fclose(f);}
+    if(!fallback){int bytes=0;unsigned char *data=read_png(COVER_DEFAULT_PATH,&bytes);if(data){fallback=image_decode(data,bytes);free(data);}}
     stop=false;paused=false;count=download_count=miss_count=miss_next=0;epoch++;
     if(!pthread_create(&network_thread,NULL,network_worker,NULL))network_started=true;
     if(!pthread_create(&thread,NULL,worker,NULL))started=true;
     else{pthread_mutex_lock(&mutex);stop=true;pthread_cond_broadcast(&network_ready);pthread_mutex_unlock(&mutex);
-        if(network_started){pthread_join(network_thread,NULL);network_started=false;}free(catalog);catalog=NULL;}
+        if(network_started){pthread_join(network_thread,NULL);network_started=false;}free(catalog);catalog=NULL;free(rom_index);rom_index=NULL;}
 }
 void covers_request(const Game *game){
     if(!started)return;pthread_mutex_lock(&mutex);Slot *slot=NULL;
@@ -165,7 +205,7 @@ void covers_request(const Game *game){
     for(unsigned i=0;i<8;i++)if(!slot||slots[i].stamp<slot->stamp)slot=&slots[i];
     image_release(slot->image);*slot=(Slot){.stamp=++clock_id,.token=++next_token};snprintf(slot->name,sizeof(slot->name),"%s",game->name);
     prune(queue,&count);prune(downloads,&download_count);
-    if(count<8){Job *job=&queue[count++];snprintf(job->name,sizeof(job->name),"%s",game->name);job->token=slot->token;job->epoch=epoch;pthread_cond_signal(&ready);}
+    if(count<8){Job *job=&queue[count++];snprintf(job->name,sizeof(job->name),"%s",game->name);snprintf(job->path,sizeof job->path,"%s",game->path);snprintf(job->key,sizeof job->key,"%s",game->key);job->filename[0]=0;job->token=slot->token;job->epoch=epoch;pthread_cond_signal(&ready);}
     pthread_mutex_unlock(&mutex);
 }
 void covers_status(char *out,size_t cap){pthread_mutex_lock(&mutex);snprintf(out,cap,"%s",nps64_tr(state));pthread_mutex_unlock(&mutex);}
@@ -175,6 +215,7 @@ void covers_draw(const Game *game,int x,int y,int w,int h){
     if(w<=0||h<=0||w>SCREEN_W||h>SCREEN_H)return;
     pthread_mutex_lock(&mutex);CoverImage *image=NULL;
     for(unsigned i=0;i<8;i++)if(!strcmp(slots[i].name,game->name)&&slots[i].image){image=slots[i].image;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);break;}
+    if(!image&&fallback){image=fallback;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);}
     pthread_mutex_unlock(&mutex);if(!image)return;
     int dw,dh;fit(w,h,image->w,image->h,&dw,&dh);x+=(w-dw)/2;y+=(h-dh)/2;
     View *view=NULL;for(unsigned i=0;i<2;i++)if(image->views[i].target_w==w&&image->views[i].target_h==h&&image->views[i].pixels)view=&image->views[i];
@@ -194,14 +235,16 @@ const uint32_t *covers_acquire(const Game *game,int *w,int *h,void **handle){
     if(!game)return NULL;
     pthread_mutex_lock(&mutex);CoverImage *image=NULL;
     for(unsigned i=0;i<8;i++)if(!strcmp(slots[i].name,game->name)&&slots[i].image){image=slots[i].image;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);break;}
+    if(!image&&fallback){image=fallback;__atomic_add_fetch(&image->references,1,__ATOMIC_RELAXED);}
     pthread_mutex_unlock(&mutex);
     if(!image)return NULL;
     if(w)*w=image->w;if(h)*h=image->h;if(handle)*handle=image;
     return image->pixels;
 }
+uint64_t covers_generation(void *handle){return handle?((CoverImage*)handle)->generation:0;}
 void covers_release(void *handle){image_release((CoverImage*)handle);}
 void covers_shutdown(void){
     pthread_mutex_lock(&mutex);stop=true;pthread_cond_broadcast(&ready);pthread_cond_broadcast(&network_ready);pthread_mutex_unlock(&mutex);
     if(started){pthread_join(thread,NULL);started=false;}if(network_started){pthread_join(network_thread,NULL);network_started=false;}
-    for(unsigned i=0;i<8;i++){image_release(slots[i].image);slots[i]=(Slot){0};}free(catalog);catalog=NULL;count=download_count=0;
+    for(unsigned i=0;i<8;i++){image_release(slots[i].image);slots[i]=(Slot){0};}free(catalog);catalog=NULL;free(rom_index);rom_index=NULL;image_release(fallback);fallback=NULL;count=download_count=0;
 }

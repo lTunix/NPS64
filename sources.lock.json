@@ -1,4 +1,9 @@
 {
+  "mupen64plus-next": {
+    "url": "https://github.com/libretro/mupen64plus-libretro-nx.git",
+    "path": "vendor/mupen64plus-next",
+    "revision": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea"
+  },
   "parallel-n64": {
     "url": "https://github.com/libretro/parallel-n64.git",
     "path": "vendor/parallel-n64",

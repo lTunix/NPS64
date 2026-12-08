@@ -4,11 +4,12 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "widescreen_sm64.h"
 typedef struct {uint32_t crc1,crc2;unsigned bytes;const char *name,*code;} Nps64WideProfile;
 /* Source URLs and validation scope are recorded in docs/WIDESCREEN-00.36.md. */
 static const Nps64WideProfile nps64_wide_profiles[]={
  {0x635a2bff,0x8b022326,8*1024*1024,"Super Mario 64 (USA)",
-  "8127D55E 47E0 8127BD20 3C07 8127BD22 3FE3 D11A3E40 8FA7 811A3E40 3C07 D11A3E42 0054 811A3E42 3FE3"},
+  NPS64_SM64_WIDE_CODE},
  {0x916b8b5b,0x780b85a4,16*1024*1024,"Super Smash Bros. (USA)",
   "8110D288 3C07 8110D28A 3FE8 810D0F64 3C07 810D0F66 3FE8 8103B884 3FE3"}
 };

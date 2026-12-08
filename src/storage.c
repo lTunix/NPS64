@@ -1,4 +1,5 @@
 #include "storage.h"
+#include "utf8.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +30,7 @@ bool rom_info(const char *path,Game *game) {
     memset(game,0,sizeof(*game)); strcpy(game->path,path);
     const char *base=strrchr(path,'/'); base=base?base+1:path;
     snprintf(game->name,sizeof(game->name),"%s",base);
-    for(char *p=game->name;*p;p++) if((unsigned char)*p<32 || (unsigned char)*p>126) *p='?';
+    nps64_utf8_sanitize(game->name);
     snprintf(game->key,sizeof(game->key),"%02x%02x%02x%02x-%02x%02x%02x%02x-%02x",h[16],h[17],h[18],h[19],h[20],h[21],h[22],h[23],h[62]);
     return true;
 }

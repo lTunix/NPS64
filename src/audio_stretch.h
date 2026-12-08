@@ -36,7 +36,7 @@ static inline unsigned nps64_audio_take_smooth(Nps64AudioQueue *q,Nps64AudioStre
     }
     s->level+=(count-s->level)*.1;
     double wanted=1+(s->level-NPS64_AUDIO_TARGET)*(.5/NPS64_AUDIO_TARGET);
-    if(wanted<.88)wanted=.88;if(wanted>1.08)wanted=1.08;
+    if(wanted<.80)wanted=.80;if(wanted>1.08)wanted=1.08;
     s->tempo+=(wanted-s->tempo)*.1;
     unsigned offset=s->valid?NPS64_AUDIO_SEARCH:0;
     if(s->valid){

@@ -1,0 +1,8 @@
+N64 cartridge shell redux, by jmsaltzman.
+Original: https://www.thingiverse.com/thing:5153622
+Download mirror and license: https://gamepayne.com/3D-Prints/
+License: Creative Commons Public Domain Dedication (as supplied in LICENSE.txt).
+NPS64 derives a simplified exterior profile from Shell_-_Front_case.stl;
+interior printing hardware is omitted. The runtime model extrudes and bevels
+this profile, adds label geometry, and uses downloaded or fallback cover art.
+Regenerate the profile with scripts/compile_cartridge_profile.py.

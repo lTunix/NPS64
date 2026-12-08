@@ -22,16 +22,11 @@ icon = Image.new('RGBA', (512, 512), (0, 0, 0, 255))
 icon.alpha_composite(logo, ((512-logo.width)//2, (512-logo.height)//2))
 icon.convert('RGB').save(stage / 'sce_sys/icon0.png')
 
-# Proportional grayscale glyphs at their native display sizes (HD library).
-import struct
-sizes=(16,22,32,44)
-ui=bytearray(b'UIF1')
-for size in sizes:
- face=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',size)
- for code in range(32,128):
-  glyph=Image.new('L',(48,56))
-  ImageDraw.Draw(glyph).text((0,0),chr(code),font=face,fill=255)
-  ui.append(min(48,round(face.getlength(chr(code)))))
-  ui.extend(glyph.tobytes())
-(stage/'ui-font.bin').write_bytes(ui)
+# Unicode UI atlas shared with the in-game diagnostics.
+from ui_font import build_font
+build_font(stage/'ui-font.bin')
 (stage/'cover-catalog.txt').write_bytes((root/'assets/cover-catalog.txt').read_bytes())
+
+import subprocess
+subprocess.run(['python3',str(root/'scripts/compile_ui_audio.py'),str(stage/'insert-cartridge.pcm')],check=True)
+subprocess.run(['python3',str(root/'scripts/compile_cover_roms.py'),str(stage/'cover-roms.txt')],check=True)

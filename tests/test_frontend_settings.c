@@ -32,6 +32,10 @@ void platform_exit(void){platform_closed=true;}
 int __wrap_nps64_widescreen_enable(int enabled){wide_enabled=enabled;wide_toggles++;return 1;}
 void __wrap_retro_cheat_reset(void){}
 void __wrap_retro_cheat_set(unsigned index,bool enabled,const char *code){(void)index;if(enabled){assert(nps64_cheat_code_valid(code));cheat_enables++;}else{assert(!code);cheat_disables++;}}
+static bool distance_api_supported,distance_api_expanded;
+static unsigned distance_api_calls;
+void nps64_draw_distance_set(int supported,int expanded){distance_api_supported=supported!=0;distance_api_expanded=expanded!=0;}
+int nps64_draw_distance_update(void){distance_api_calls++;return distance_api_supported?1:0;}
 static uint32_t fb[SCREEN_W*SCREEN_H];static double now;static unsigned tick;static bool covers_paused;static unsigned hud_lines,detail_lines;
 void covers_init(void){} void covers_shutdown(void){} void covers_refresh(void){}
 void covers_set_paused(bool p){covers_paused=p;}
@@ -39,12 +43,17 @@ void covers_request(const Game *g){(void)g;}
 void covers_draw(const Game *g,int x,int y,int w,int h){(void)g;(void)x;(void)y;(void)w;(void)h;}
 const uint32_t *covers_acquire(const Game *g,int *w,int *h,void **handle){(void)g;if(w)*w=0;if(h)*h=0;if(handle)*handle=NULL;return NULL;}
 void covers_release(void *handle){(void)handle;}
+uint64_t covers_generation(void *handle){(void)handle;return 0;}
 void covers_status(char *s,size_t n){snprintf(s,n,"Caratulas locales");}
 bool platform_init(void){return true;}void platform_shutdown(void){}
 uint32_t *platform_framebuffer(void){return fb;}
 void platform_text(int x,int y,const char*s,uint32_t c,int z){(void)x;(void)y;(void)c;(void)z;if(!strncmp(s,"FPS ",4))hud_lines++;if(!strncmp(s,"core ",5))detail_lines++;}
 void platform_audio(const int16_t*s,size_t n,double rate){(void)s;(void)n;(void)rate;}
 void platform_audio_clear(void){}void platform_rumble_clear(void){}
+static unsigned insertion_plays;
+void platform_ui_sound(bool play){
+ if(play){assert(launch_pending);assert(now-launch_started>=NPS64_LIBRARY_INSERT_END);assert(now-launch_started<NPS64_LIBRARY_LAUNCH_SECONDS);insertion_plays++;}
+}
 bool platform_rumble(unsigned p,unsigned e,uint16_t s){(void)p;(void)e;(void)s;return false;}
 double platform_time(void){return now;}void platform_sleep(double s){(void)s;}
 static void screenshot(const char *name){FILE*f=fopen(name,"wb");assert(f);fprintf(f,"P6\n1280 720\n255\n");for(unsigned i=0;i<SCREEN_W*SCREEN_H;i++){unsigned char rgb[]={fb[i]>>16,fb[i]>>8,fb[i]};fwrite(rgb,1,3,f);}fclose(f);}
@@ -52,9 +61,21 @@ bool platform_present(void){
 #ifdef NPS64_UPDATES
  if(!strcmp(message,nps64_tr("Leyendo ROM. Espera..."))||!strcmp(message,nps64_tr("Partida guardada. Selecciona otro juego"))){char status[160];assert(!strcmp(current_message(status,sizeof status),message));}
 #endif
+ if(launch_pending && !strcmp(message,nps64_tr("Leyendo ROM. Espera..."))){
+  assert(now-launch_started+1e-6>=NPS64_LIBRARY_LAUNCH_SECONDS);
+  for(unsigned i=0;i<SCREEN_W*SCREEN_H;i++)assert(fb[i]==0xff000000u);
+ }
  now+=1./60;return true;}
 void platform_poll(Input p[4]){
- memset(p,0,4*sizeof(*p));p[0].connected=true;tick++;
+ memset(p,0,4*sizeof(*p));p[0].connected=true;
+ static bool cancellation_tested,retry_launch;static size_t launch_selection;
+ if(launch_pending){
+  assert(!running&&!covers_paused);assert(game_count&&selected<game_count);
+  if(!cancellation_tested){launch_selection=selected;if(now-launch_started>.15){p[0].buttons=BTN_BACK;cancellation_tested=true;retry_launch=true;}return;}
+  assert(selected==launch_selection);p[0].buttons=(tick&1)?BTN_SCAN:BTN_GAME_SETTINGS;return;
+ }
+ if(retry_launch){assert(!running);retry_launch=false;p[0].buttons=BTN_CONFIRM;return;}
+ tick++;
  switch(tick){
  case 1:assert(game_count==2);p[0].buttons=BTN_UPDATE;break;
  case 3:assert(settings_page==1);screenshot("build/settings-general.ppm");p[0].buttons=BTN_CONFIRM;break;
@@ -72,16 +93,24 @@ void platform_poll(Input p[4]){
  case 26: p[0].buttons=BTN_DOWN;break;
  case 28: p[0].buttons=BTN_DOWN;break;
  case 30:screenshot("build/settings-pause.ppm");assert(pause_selected==3);p[0].buttons=BTN_CONFIRM;break;
- case 31:use_gpu=true;pause_selected=PAUSE_CHOICES-3;p[0].buttons=BTN_RIGHT;break;
- case 32:assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2);use_gpu=false;pause_selected=3;assert(!widescreen);p[0].buttons=BTN_DOWN;break;
- case 34:p[0].buttons=BTN_CONFIRM;break;
+ case 31:use_gpu=true;pause_selected=PAUSE_BASE_CHOICES-3;p[0].buttons=BTN_RIGHT;break;
+ case 32:assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2);use_gpu=false;assert(!widescreen);break;
+ case 33:pause_selected=PAUSE_CHOICES-1;p[0].buttons=BTN_RIGHT;break;
+ case 34:assert(preferences.draw_distance==1);pause_selected=4;p[0].buttons=BTN_CONFIRM;break;
  case 36:assert(!running&&!covers_paused);assert(!strcmp(message,nps64_tr("Partida guardada. Selecciona otro juego")));p[0].buttons=BTN_GAME_SETTINGS;break;
  case 38:assert(!editing_game.aspect&&editing_game.resolution==1);p[0].buttons=BTN_BACK;break;
  case 40:p[0].buttons=BTN_UPDATE;break;
- case 42:assert(settings_page==1&&!sidebar_focus);break;
- case 44:break;
+ case 42:assert(settings_page==1&&!sidebar_focus&&preferences.draw_distance==1);settings_row=9;p[0].buttons=BTN_LEFT;break;
+ case 44:assert(preferences.draw_distance==0);settings_row=9;p[0].buttons=BTN_CONFIRM;break;
  case 46:assert(settings_page==1&&!sidebar_focus);assert(preferences.language==NPS64_LANG_ENGLISH);settings_row=8;p[0].buttons=BTN_CONFIRM;break;
- case 48:assert(preferences.language==NPS64_LANG_SPANISH);assert(!strcmp(nps64_tr("Configuracion"),"Configuracion"));screenshot("build/settings-spanish.ppm");{Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.language==NPS64_LANG_SPANISH);}p[0].buttons=BTN_CONFIRM;break;
+ case 48:
+  for(unsigned lang=0;lang<NPS64_LANGUAGE_COUNT;lang++){
+   preferences.language=lang;nps64_language_set(lang);config_save();menu_draw();
+   char image[80];snprintf(image,sizeof image,"build/settings-language-%u.ppm",lang);screenshot(image);
+   Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.language==lang);
+  }
+  preferences.language=NPS64_LANG_SPANISH;nps64_language_set(preferences.language);config_save();
+  assert(preferences.language==NPS64_LANG_SPANISH);assert(!strcmp(nps64_tr("Configuracion"),"Configuracion"));screenshot("build/settings-spanish.ppm");{Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.language==NPS64_LANG_SPANISH);}p[0].buttons=BTN_LEFT;break;
  case 50:assert(preferences.language==NPS64_LANG_ENGLISH);assert(!strcmp(nps64_tr("Configuracion"),"Settings"));screenshot("build/settings-english.ppm");settings_page=2;settings_row=7;p[0].buttons=BTN_CONFIRM;break;
  case 52:assert(cheat_screen&&game_cheats.count==3);screenshot("build/cheats-library.ppm");p[0].buttons=BTN_CONFIRM;break;
  case 54:assert(game_cheats.items[0].enabled);p[0].buttons=BTN_DOWN;break;
@@ -90,7 +119,7 @@ void platform_poll(Input p[4]){
  case 60:assert(!cheat_screen);p[0].buttons=BTN_BACK;break;
  case 62:p[0].buttons=BTN_CONFIRM;break;
  case 64:assert(running&&cheat_enables==1);p[0].buttons=BTN_PAUSE;break;
- case 66:screenshot("build/pause-cheats-entry.ppm");pause_selected=PAUSE_CHOICES-4;p[0].buttons=BTN_CONFIRM;break;
+ case 66:screenshot("build/pause-cheats-entry.ppm");pause_selected=PAUSE_BASE_CHOICES-4;p[0].buttons=BTN_CONFIRM;break;
  case 68:assert(cheat_screen&&paused&&game_cheats.items[1].enabled);screenshot("build/cheats-pause.ppm");p[0].buttons=BTN_SCAN;break;
  case 70:assert(!nps64_cheats_enabled(&game_cheats)&&cheat_disables==1);p[0].buttons=BTN_BACK;break;
  case 72:p[0].buttons=BTN_BACK;break;
@@ -135,7 +164,14 @@ int main(void){
  preferences.hud_mode=0;game_hud_draw();assert(hud_lines==0&&detail_lines==0);
  preferences.hud_mode=1;game_hud_draw();assert(hud_lines==1&&detail_lines==0);
  preferences.hud_mode=2;game_hud_draw();assert(hud_lines==2&&detail_lines==1);free(native_frame);native_frame=NULL;
- assert(platform_closed);
+ assert(platform_closed);assert(insertion_plays==2);
+ {unsigned old_slot=slot;uint64_t old_frames=core_frames;unsigned old_cheats=game_cheats.count;unsigned mode=preferences.draw_distance;
+  distance_supported=true;distance_change();assert(preferences.draw_distance==(mode^1)&&distance_api_supported&&distance_api_expanded==(mode==0));
+  assert(distance_api_calls&&slot==old_slot&&core_frames==old_frames&&game_cheats.count==old_cheats);
+  Nps64AppSettings saved;assert(nps64_settings_load(CONFIG_PATH,&saved)&&saved.draw_distance==preferences.draw_distance);
+  distance_change();assert(preferences.draw_distance==mode);distance_supported=false;
+ }
+
  use_gpu=true;resolution_mode=resolution_next=0;uint64_t frames_before=core_frames;
  resolution_change();assert(resolution_mode==1&&resolution_next==1&&resolution_factor==2&&options_dirty&&core_frames==frames_before);
  resolution_fail=true;resolution_change();assert(resolution_mode==1&&resolution_next==1);
@@ -149,5 +185,6 @@ int main(void){
  assert(!strcmp(aspect_label(NPS64_ASPECT_EXPERIMENTAL),"16:9 experimental"));wide_profile=NULL;
  aspect_change(false);assert(aspect_mode==NPS64_ASPECT_NATIVE&&!widescreen);
  puts("PASS frontend live aspect: three modes, reverse cycling, per-ROM persistence, no slot change or visible cheat entry, unsupported profile skipped");
- puts("PASS frontend: sidebar, English default, live English/Spanish switch and persistence, cheat library/pause toggles and persistence, variant exclusion, general HUD, per-game isolation, launch and pause");return 0;
+ puts("PASS launch animation: cancellation, input freeze, delayed ROM load, black loading present and return to library");
+ puts("PASS frontend: sidebar, English default, six locale rendering and persistence, live bidirectional language switch, cheat library/pause toggles and persistence, variant exclusion, general HUD, per-game isolation, launch and pause");return 0;
 }

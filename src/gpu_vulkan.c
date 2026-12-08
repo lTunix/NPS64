@@ -24,6 +24,7 @@ extern PFN_vkVoidFunction vk_icdGetInstanceProcAddr(VkInstance,const char *);
 #include <dlfcn.h>
 #endif
 extern int nps64_parallel_ready(void);
+extern int nps64_next_renderer_prepare(void) __attribute__((weak));
 static Nps64GpuPerf gpu_perf;
 void nps64_gpu_perf_take(Nps64GpuPerf *out){*out=gpu_perf;memset(&gpu_perf,0,sizeof(gpu_perf));}
 void nps64_gpu_perf_snapshot(double seconds){gpu_perf.snapshot_seconds+=seconds;}
@@ -89,7 +90,8 @@ static void set_signal(void *unused,VkSemaphore semaphore) {(void)unused;g.signa
 static void set_commands(void *unused,uint32_t count,const VkCommandBuffer *commands) {
     (void)unused;
     if(count>8){g.failed=true;return;}
-    if(count)memcpy(g.extra_commands,commands,count*sizeof(*commands));g.extra_count=count;
+    if(count)memcpy(g.extra_commands,commands,count*sizeof(*commands));
+    g.extra_count=count;
 }
 static void set_image(void *unused,const struct retro_vulkan_image *image,uint32_t count,
                       const VkSemaphore *semaphores,uint32_t family) {
@@ -139,14 +141,14 @@ bool nps64_gpu_begin(void) {
     if(setenv("NPS64_RDP_DIRECT_BINNING","0",1) ||
        setenv("NPS64_RDP_COLOR_ONLY","0",1) ||
        setenv("PARALLEL_RDP_UBERSHADER",uber,1) ||
-       setenv("PARALLEL_RDP_SUBGROUP","0",1) ||
+       setenv("PARALLEL_RDP_SUBGROUP","1",1) ||
        setenv("PARALLEL_RDP_SMALL_TYPES","0",1) ||
        setenv("PARALLEL_RDP_FORCE_SYNC_SHADER",sync,1) ||
-       setenv("NPS64_RDP_SERIALIZE_SETUP","1",1) ||
+       setenv("NPS64_RDP_SERIALIZE_SETUP","0",1) ||
        setenv("PARALLEL_RDP_ALLOW_EXTERNAL_HOST","0",1) ||
        setenv("NPS64_GPU_COMPILE_WORKER","1",1))return false;
     nps64_log("[gpu] detailed_trace=%u; external host import disabled (driver returns ENOSYS)\n",detailed_trace);
-    nps64_log("[gpu] GAME TEST full RDP; ubershader=%s sync_shader=%s subgroup=0 small_types=0; newer GNM backend\n",uber,sync);
+    nps64_log("[gpu] GAME TEST full RDP; ubershader=%s sync_shader=%s subgroup=1 small_types=0 serialize_setup=0; newer GNM backend\n",uber,sync);
 #elif defined(__ORBIS__) || defined(NPS64_TEST_PS4_GPU_PROFILE)
     /* Host can select the upstream shader for exact image comparisons. */
 #ifdef __ORBIS__
@@ -224,8 +226,17 @@ bool nps64_gpu_environment(unsigned command,void *data) {
     case RETRO_ENVIRONMENT_SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE: {
         const struct retro_hw_render_context_negotiation_interface_vulkan *n=data;
         if(n->interface_type!=RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN ||
-           n->interface_version!=1 || !n->create_device)return false;
-        g.negotiation=*n;return true;
+           (n->interface_version!=1 && n->interface_version!=2) || !n->create_device)return false;
+        /* The v2 ABI explicitly permits a v1 frontend to use create_device.
+         * Copy only the common prefix fields: a v1 core may provide a shorter
+         * struct even when this frontend was built against newer headers. */
+        memset(&g.negotiation,0,sizeof(g.negotiation));
+        g.negotiation.interface_type=n->interface_type;
+        g.negotiation.interface_version=1;
+        g.negotiation.get_application_info=n->get_application_info;
+        g.negotiation.create_device=n->create_device;
+        g.negotiation.destroy_device=n->destroy_device;
+        return true;
     }
     case RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE:
         if(!g.context.device)return false;
@@ -265,6 +276,11 @@ bool nps64_gpu_start(void) {
     VkPhysicalDeviceProperties properties;props(g.context.gpu,&properties);
     nps64_log("[gpu] device=%s type=%u queue=%u\n",properties.deviceName,properties.deviceType,g.context.queue_family_index);
     g.reset_called=true;g.hw.context_reset();
+    /* Next opens the graphics plugin on its first coroutine step, after the
+     * Vulkan context exists. The legacy core initializes it in context_reset. */
+    if(nps64_next_renderer_prepare && !nps64_next_renderer_prepare()) {
+        nps64_log("[gpu] Mupen64Plus-Next renderer initialization failed\n");return false;
+    }
     if(nps64_gpu_failed()){nps64_log("[gpu] initial shader profile rejected; refusing game submission\n");return false;}
     if(!nps64_parallel_ready()){nps64_log("[gpu] paraLLEl-RDP feature check failed\n");return false;}
     nps64_log("[gpu] renderer=paraLLEl-RDP active\n");return true;
